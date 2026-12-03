@@ -1,0 +1,65 @@
+Pager usage is off.
+Timing is on.
+===== Q2 incidents within 2 km =====
+query point (lon, lat): 77.58 12.96
+radius: 2000 metres
+ANALYZE
+Time: 243.199 ms
+--- Variant A: index disabled (enable_indexscan=off, enable_bitmapscan=off) ---
+SET
+Time: 0.266 ms
+SET
+Time: 0.206 ms
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1251919.61..1252045.92 rows=5 width=39) (actual time=182.301..182.360 rows=50 loops=1)
+   Buffers: shared hit=122 read=635
+   ->  Result  (cost=1251919.61..1252045.92 rows=5 width=39) (actual time=59.503..59.559 rows=50 loops=1)
+         Buffers: shared hit=122 read=635
+         ->  Sort  (cost=1251919.61..1251919.62 rows=5 width=63) (actual time=59.472..59.476 rows=50 loops=1)
+               Sort Key: ((location <-> '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography))
+               Sort Method: top-N heapsort  Memory: 37kB
+               Buffers: shared hit=122 read=635
+               ->  Seq Scan on incident i  (cost=0.00..1251919.55 rows=5 width=63) (actual time=6.997..59.372 rows=136 loops=1)
+                     Filter: st_dwithin(location, '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography, '2000'::double precision, true)
+                     Rows Removed by Filter: 49894
+                     Buffers: shared hit=119 read=635
+ Planning:
+   Buffers: shared hit=131 read=13 dirtied=4
+ Planning Time: 3.193 ms
+ JIT:
+   Functions: 7
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.774 ms, Inlining 49.607 ms, Optimization 37.817 ms, Emission 35.407 ms, Total 123.605 ms
+ Execution Time: 331.983 ms
+(20 rows)
+
+Time: 339.855 ms
+--- Variant B: GiST enabled (default planner settings) ---
+RESET
+Time: 0.217 ms
+RESET
+Time: 0.261 ms
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5443.30..5569.61 rows=5 width=39) (actual time=7.065..7.153 rows=50 loops=1)
+   Buffers: shared hit=170 read=19
+   ->  Result  (cost=5443.30..5569.61 rows=5 width=39) (actual time=7.063..7.148 rows=50 loops=1)
+         Buffers: shared hit=170 read=19
+         ->  Sort  (cost=5443.30..5443.31 rows=5 width=63) (actual time=7.056..7.060 rows=50 loops=1)
+               Sort Key: ((location <-> '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography))
+               Sort Method: top-N heapsort  Memory: 37kB
+               Buffers: shared hit=170 read=19
+               ->  Bitmap Heap Scan on incident i  (cost=10.40..5443.24 rows=5 width=63) (actual time=6.542..6.995 rows=136 loops=1)
+                     Filter: st_dwithin(location, '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography, '2000'::double precision, true)
+                     Rows Removed by Filter: 61
+                     Heap Blocks: exact=170
+                     Buffers: shared hit=170 read=19
+                     ->  Bitmap Index Scan on idx_incident_location  (cost=0.00..10.40 rows=200 width=0) (actual time=6.504..6.504 rows=197 loops=1)
+                           Index Cond: (location && _st_expand('0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography, '2000'::double precision))
+                           Buffers: shared read=19
+ Planning Time: 0.124 ms
+ Execution Time: 7.262 ms
+(18 rows)
+
+Time: 7.864 ms

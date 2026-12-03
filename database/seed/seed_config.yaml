@@ -1,0 +1,31 @@
+# Synthetic dataset configuration. All data is fictional; no real patient data.
+database:
+  dsn_env: OWNER_DATABASE_URL        # migrations/seed use the owner role
+
+area:
+  # Default: Bengaluru-like bounding box (lon/lat).
+  min_lon: 77.38
+  max_lon: 77.78
+  min_lat: 12.80
+  max_lat: 13.12
+  utm_srid: 32643                    # metric SRID for hotspot eps in metres
+
+grid:
+  rows: 3
+  cols: 4                            # 12 zones
+
+counts:
+  hospitals: 30
+  ambulances: 500
+  historical_incidents: 50000
+  reported_incidents: 20            # ready for the dispatcher to act on
+  active_incidents: 3               # live assignments for crew/hospital demo
+  dispatched_fraction: 0.90         # share of historical incidents with an assignment
+  crew_ambulances: 60               # sample crew accounts
+  available_fraction: 0.60
+
+credentials:
+  # Seeded demo accounts all use this password. Change it in any real deployment.
+  default_password: "SmartRescue@123"
+
+random_seed: 42

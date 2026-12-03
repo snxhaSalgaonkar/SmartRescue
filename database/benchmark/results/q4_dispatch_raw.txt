@@ -1,0 +1,10 @@
+Pager usage is off.
+===== Q4 dispatch_ambulance end-to-end =====
+runs: 100 dispatcher_id: 2
+BEGIN
+CREATE TABLE
+INSERT 0 1
+psql:database/benchmark/q4_dispatch.sql:81: NOTICE:  Q4 dispatch: runs=100, avg=1.326 ms, p95=2.324 ms, min=0.660 ms, max=10.448 ms
+DO
+ROLLBACK
+Q4 benchmark rolled back (seed database unchanged)

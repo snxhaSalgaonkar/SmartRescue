@@ -1,0 +1,16 @@
+Pager usage is off.
+BEGIN
+psql:database/tests/test_functions.sql:73: NOTICE:  PASS F1: find_nearest_ambulances suitable + ordered (n=5, min_level=2)
+DO
+psql:database/tests/test_functions.sql:123: NOTICE:  PASS F2: recommend_hospitals filters zero-bed / wrong-dept hospitals (n=5)
+DO
+psql:database/tests/test_functions.sql:211: NOTICE:  PASS F3: dispatch created assignment + reservation and consumed one bed
+psql:database/tests/test_functions.sql:211: NOTICE:  PASS F4: cancel released the bed and returned the ambulance to available
+DO
+psql:database/tests/test_functions.sql:331: NOTICE:  PASS F5: crew progression + hospital confirmation flow
+DO
+psql:database/tests/test_functions.sql:359: NOTICE:  INFO F6: incident_hotspots returned 2 cluster(s)
+psql:database/tests/test_functions.sql:359: NOTICE:  PASS F6: analytics views and functions return rows
+DO
+ROLLBACK
+ALL FUNCTION TESTS PASSED (all mutations rolled back)

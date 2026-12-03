@@ -1,0 +1,56 @@
+Pager usage is off.
+Timing is on.
+===== Q3 zone lookup by point (ST_Covers) =====
+query point (lon, lat): 77.58 12.96
+ANALYZE
+Time: 5.567 ms
+--- Variant A: index disabled (enable_indexscan=off, enable_bitmapscan=off) ---
+SET
+Time: 0.208 ms
+SET
+Time: 0.116 ms
+                                            QUERY PLAN                                             
+---------------------------------------------------------------------------------------------------
+ Seq Scan on zone z  (cost=0.00..301.12 rows=1 width=17) (actual time=0.020..0.024 rows=2 loops=1)
+   Filter: st_covers(boundary, '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography)
+   Rows Removed by Filter: 10
+   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=81 read=2
+ Planning Time: 14.868 ms
+ Execution Time: 0.042 ms
+(8 rows)
+
+Time: 15.448 ms
+--- Variant B: GiST enabled (default planner settings) ---
+RESET
+Time: 0.249 ms
+RESET
+Time: 0.187 ms
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_zone_boundary on zone z  (cost=0.13..33.15 rows=1 width=17) (actual time=0.814..0.818 rows=2 loops=1)
+   Index Cond: (boundary && '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography)
+   Filter: st_covers(boundary, '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography)
+   Buffers: shared hit=25 read=1
+ Planning Time: 0.093 ms
+ Execution Time: 0.904 ms
+(6 rows)
+
+Time: 1.451 ms
+--- Variant C: sequential scan disabled to force the GiST index path ---
+SET
+Time: 0.112 ms
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_zone_boundary on zone z  (cost=0.13..33.15 rows=1 width=17) (actual time=0.024..0.026 rows=2 loops=1)
+   Index Cond: (boundary && '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography)
+   Filter: st_covers(boundary, '0101000020E610000085EB51B81E655340EC51B81E85EB2940'::geography)
+   Buffers: shared hit=2
+ Planning Time: 0.062 ms
+ Execution Time: 0.034 ms
+(6 rows)
+
+Time: 0.293 ms
+RESET
+Time: 0.127 ms

@@ -1,0 +1,17 @@
+Pager usage is off.
+BEGIN
+psql:database/tests/test_constraints.sql:71: NOTICE:  PASS C1: one active assignment per incident (uq_assignment_one_active_per_incident)
+psql:database/tests/test_constraints.sql:71: NOTICE:  PASS C2: one active assignment per ambulance (uq_assignment_one_active_per_ambulance)
+DO
+psql:database/tests/test_constraints.sql:102: NOTICE:  PASS C3: hospital_department bed-count CHECK constraints
+DO
+psql:database/tests/test_constraints.sql:137: NOTICE:  PASS C4: app_user role/link CHECK constraints
+DO
+psql:database/tests/test_constraints.sql:171: NOTICE:  PASS C5: unique reg_no / email and lowercase-email CHECK
+DO
+psql:database/tests/test_constraints.sql:222: NOTICE:  PASS C6: status / role enum CHECK constraints
+DO
+psql:database/tests/test_constraints.sql:248: NOTICE:  PASS C7: status_log is append-only (SR005 on UPDATE/DELETE)
+DO
+ROLLBACK
+ALL CONSTRAINT TESTS PASSED (all test rows rolled back)

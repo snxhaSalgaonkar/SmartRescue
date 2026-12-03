@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+**/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,13 +13,37 @@
 
 # testing
 /coverage
+**/coverage/
+.pytest_cache/
+**/.pytest_cache/
 
-# next.js
+# next.js / frontend build output
 /.next/
+**/.next/
 /out/
+**/out/
+frontend/.next/
+frontend/out/
+frontend/build/
 
 # production
 /build
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
 
 # misc
 .DS_Store
@@ -33,6 +58,8 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+**/.env
+!**/.env.example
 
 # vercel
 .vercel

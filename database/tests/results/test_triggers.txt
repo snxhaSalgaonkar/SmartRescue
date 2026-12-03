@@ -1,0 +1,22 @@
+Pager usage is off.
+BEGIN
+psql:database/tests/test_triggers.sql:107: NOTICE:  PASS T1: status_log written on incident INSERT and UPDATE
+psql:database/tests/test_triggers.sql:107: NOTICE:  PASS T1b: no audit row when status is unchanged
+psql:database/tests/test_triggers.sql:107: NOTICE:  PASS T3/T7: assignment audit log + on_scene_at stamping
+psql:database/tests/test_triggers.sql:107: NOTICE:  PASS T7: invalid assignment transition rejected (SR003)
+DO
+psql:database/tests/test_triggers.sql:132: NOTICE:  PASS T2: status_log written on ambulance status UPDATE
+DO
+psql:database/tests/test_triggers.sql:146: NOTICE:  PASS T4: dangling status_log entity rejected (23503)
+DO
+psql:database/tests/test_triggers.sql:172: NOTICE:  PASS T5: status_log is append-only
+DO
+psql:database/tests/test_triggers.sql:202: NOTICE:  PASS T6: zone neighbour relation is symmetric
+DO
+psql:database/tests/test_triggers.sql:233: NOTICE:  PASS T8: incident zone derived from location (zone 5)
+psql:database/tests/test_triggers.sql:233: NOTICE:  PASS T8: incident outside all zones rejected (SR007)
+DO
+psql:database/tests/test_triggers.sql:266: NOTICE:  PASS T9: terminal incident states are immutable
+DO
+ROLLBACK
+ALL TRIGGER TESTS PASSED (all test rows rolled back)

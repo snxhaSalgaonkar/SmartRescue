@@ -1,6 +1,6 @@
 # SmartRescue frontend
 
-Next.js App Router frontend for the SmartRescue ambulance dispatch system. It uses the fixed stack: React + TypeScript, Tailwind CSS, Leaflet 1.9 / react-leaflet, and SWR.
+Next.js App Router frontend for the SmartRescue ambulance dispatch system. It uses the fixed stack: React + TypeScript, Tailwind CSS, Leaflet 1.9 / react-leaflet, and SWR. The corrected V1 feature and architecture record is in [`docs/v1/`](../docs/v1/README.md).
 
 ## Setup
 

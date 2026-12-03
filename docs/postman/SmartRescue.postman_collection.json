@@ -1,0 +1,567 @@
+{
+  "info": {
+    "_postman_id": "6f2a9c41-3d7b-4a10-9e2f-1a2b3c4d5e6f",
+    "name": "SmartRescue",
+    "description": "Development API collection for SmartRescue (Architecture.md §8.5). Import, set baseUrl, log in with a demo account, then run role folders. The login request saves csrf_token as the collection variable csrfToken; mutating requests send X-CSRF-TOKEN. Cookies are handled by Postman's cookie jar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "csrfToken", "value": "", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "incidentId", "value": "42", "type": "string" },
+    { "key": "assignmentId", "value": "1187", "type": "string" },
+    { "key": "deptId", "value": "2", "type": "string" },
+    { "key": "zoneId", "value": "5", "type": "string" },
+    { "key": "userId", "value": "2", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00 Auth & Reference",
+      "item": [
+        {
+          "name": "Login (sets cookie + csrfToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { console.log('Login response was not JSON'); }",
+                  "const data = body.data || body;",
+                  "if (data && data.csrf_token) {",
+                  "    pm.collectionVariables.set('csrfToken', data.csrf_token);",
+                  "    console.log('Saved csrfToken from login response.');",
+                  "}",
+                  "const cookies = (pm.response.cookies && pm.response.cookies.all) ? pm.response.cookies.all() : (pm.response.cookies || []);",
+                  "const access = cookies.find(function (c) { return /token/i.test(c.name) && !/csrf/i.test(c.name); });",
+                  "if (access && access.value) { pm.collectionVariables.set('accessToken', access.value); }",
+                  "console.log('Cookies are stored in the Postman cookie jar; HttpOnly JWT cannot be read by scripts.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dispatcher1@smartrescue.local\",\n  \"password\": \"SmartRescue@123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Demo credentials. Replace with admin@smartrescue.local, crew1@smartrescue.local or staff1@smartrescue.local to test other roles. Returns csrf_token in JSON and sets an HttpOnly JWT cookie."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Clears the JWT cookie."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "Returns the current user profile and role."
+          }
+        },
+        {
+          "name": "Incident types",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/reference/incident-types" }
+        },
+        {
+          "name": "Zones",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/reference/zones" }
+        },
+        {
+          "name": "Ambulance types",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/reference/ambulance-types" }
+        },
+        {
+          "name": "Departments",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/reference/departments" }
+        }
+      ]
+    },
+    {
+      "name": "01 Dispatcher",
+      "item": [
+        {
+          "name": "Register incident",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lon\": 77.6120,\n  \"lat\": 12.9400,\n  \"incident_type_id\": 1,\n  \"severity\": 4\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/incidents",
+            "description": "Creates an incident with status reported. zone_id is optional (trigger derives it from location)."
+          }
+        },
+        {
+          "name": "List active incidents",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/incidents?status=active" }
+        },
+        {
+          "name": "Get incident",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/incidents/{{incidentId}}" }
+        },
+        {
+          "name": "Ambulance candidates",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/incidents/{{incidentId}}/ambulance-candidates" }
+        },
+        {
+          "name": "Hospital recommendations",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/incidents/{{incidentId}}/hospital-recommendations" }
+        },
+        {
+          "name": "Dispatch ambulance",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/dispatch",
+            "description": "Atomic dispatch: locks ambulance, claims a bed, creates assignment + reservation. May return 409 NO_AMBULANCE_AVAILABLE or NO_SUITABLE_HOSPITAL."
+          }
+        },
+        {
+          "name": "Cancel incident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/cancel"
+          }
+        },
+        {
+          "name": "Incident timeline",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/incidents/{{incidentId}}/timeline" }
+        },
+        {
+          "name": "Map snapshot",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/map/snapshot" }
+        }
+      ]
+    },
+    {
+      "name": "02 Crew",
+      "item": [
+        {
+          "name": "My current assignment",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/crew/assignment" }
+        },
+        {
+          "name": "Set status on scene",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"on_scene\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/assignments/{{assignmentId}}/status",
+            "description": "Allowed: on_scene, transporting, arrived. User must be the crew of the assigned ambulance."
+          }
+        },
+        {
+          "name": "Set status transporting",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"transporting\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/assignments/{{assignmentId}}/status"
+          }
+        },
+        {
+          "name": "Set status arrived",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"arrived\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/assignments/{{assignmentId}}/status"
+          }
+        },
+        {
+          "name": "Update ambulance location",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lon\": 77.6200,\n  \"lat\": 12.9450\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/crew/ambulance/location"
+          }
+        },
+        {
+          "name": "Set ambulance availability",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"available\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/crew/ambulance/availability",
+            "description": "Only available / out_of_service, and only when the ambulance has no active assignment."
+          }
+        },
+        {
+          "name": "My assignment history",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/crew/history" }
+        }
+      ]
+    },
+    {
+      "name": "03 Hospital Staff",
+      "item": [
+        {
+          "name": "My hospital departments",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/hospital/departments" }
+        },
+        {
+          "name": "Update bed counts",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"total_beds\": 40,\n  \"available_beds\": 12\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/hospital/departments/{{deptId}}/beds",
+            "description": "available_beds must be <= total_beds."
+          }
+        },
+        {
+          "name": "Incoming ambulances",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/hospital/incoming" }
+        },
+        {
+          "name": "Confirm patient arrival",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/assignments/{{assignmentId}}/confirm-arrival",
+            "description": "Requires assignment status arrived; completes assignment, closes incident, frees ambulance, releases reservation."
+          }
+        },
+        {
+          "name": "Reservations",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/hospital/reservations" }
+        }
+      ]
+    },
+    {
+      "name": "04 Admin — Master data",
+      "item": [
+        {
+          "name": "List users",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/users" }
+        },
+        {
+          "name": "Create user",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Crew\",\n  \"email\": \"crew2@smartrescue.local\",\n  \"phone\": \"9000000002\",\n  \"role\": \"crew\",\n  \"password\": \"SmartRescue@123\",\n  \"ambulance_id\": 17\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/users"
+          }
+        },
+        {
+          "name": "Patch user (deactivate)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}"
+          }
+        },
+        {
+          "name": "List ambulances",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/ambulances" }
+        },
+        {
+          "name": "Create ambulance",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reg_no\": \"KA-01-AB-9999\",\n  \"ambulance_type_id\": 2,\n  \"home_zone_id\": 5,\n  \"status\": \"out_of_service\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/ambulances"
+          }
+        },
+        {
+          "name": "Patch ambulance",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"home_zone_id\": 6\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/ambulances/17"
+          }
+        },
+        {
+          "name": "List hospitals",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/hospitals" }
+        },
+        {
+          "name": "Create hospital",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo General\",\n  \"lon\": 77.6300,\n  \"lat\": 12.9500,\n  \"is_active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/hospitals"
+          }
+        },
+        {
+          "name": "Patch hospital",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/hospitals/6"
+          }
+        },
+        {
+          "name": "List departments",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/departments" }
+        },
+        {
+          "name": "Create department",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demonstration Medicine\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/departments"
+          }
+        },
+        {
+          "name": "Set hospital department beds",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"total_beds\": 50,\n  \"available_beds\": 20\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/hospitals/6/departments"
+          }
+        },
+        {
+          "name": "List zones",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/zones" }
+        },
+        {
+          "name": "Create zone",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Zone\",\n  \"boundary_wkt\": \"SRID=4326;POLYGON((77.60 12.90,77.70 12.90,77.70 13.00,77.60 13.00,77.60 12.90))\",\n  \"parent_zone_id\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/zones"
+          }
+        },
+        {
+          "name": "Patch zone",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Zone Renamed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/zones/{{zoneId}}"
+          }
+        },
+        {
+          "name": "Add zone neighbour",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": 1,\n  \"neighbour_id\": 6\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/zones/{{zoneId}}/neighbours"
+          }
+        },
+        {
+          "name": "Remove zone neighbour",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/admin/zones/{{zoneId}}/neighbours/{{neighbourId}}"
+          }
+        },
+        {
+          "name": "List incident types",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/incident-types" }
+        },
+        {
+          "name": "Create incident type",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Incident\",\n  \"required_dept_id\": 2,\n  \"min_ambulance_type_id\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/incident-types"
+          }
+        },
+        {
+          "name": "Patch incident type",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"min_ambulance_type_id\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/incident-types/1"
+          }
+        },
+        {
+          "name": "Audit log",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/audit" }
+        }
+      ]
+    },
+    {
+      "name": "05 Admin — Analytics",
+      "item": [
+        {
+          "name": "Response time percentiles",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/analytics/response-times" }
+        },
+        {
+          "name": "Hospital load",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/analytics/hospital-load" }
+        },
+        {
+          "name": "Incident hotspots",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/analytics/hotspots?days=30&eps_m=1000&min_points=3&utm_srid=32643" }
+        },
+        {
+          "name": "Ambulance utilisation",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/admin/analytics/utilisation" }
+        }
+      ]
+    }
+  ]
+}

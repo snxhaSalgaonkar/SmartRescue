@@ -1,0 +1,6 @@
+zones=12
+hospitals=30
+ambulances=500
+incidents=50023
+audit_rows=597164
+active_assignments=3
