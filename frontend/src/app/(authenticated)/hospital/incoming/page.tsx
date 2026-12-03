@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import useSWR from 'swr';
 import { apiPost } from '@/lib/api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatDistance } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessages';
 import type { BedReservation, IncomingAssignment } from '@/types';
 import { Button } from '@/components/ui/Button';
@@ -14,7 +14,7 @@ import { SeverityBadge, StatusBadge } from '@/components/ui/StatusBadge';
 import { Table, type Column } from '@/components/ui/Table';
 import { useToast } from '@/components/ui/Toast';
 
-const INCOMING_COLUMNS = (onConfirm: (row: IncomingAssignment) => void): Column<IncomingAssignment>[] => [
+const INCOMING_COLUMNS = (onConfirm: (row: IncomingAssignment) => void, onReady: (row: IncomingAssignment) => void, busyId: number | null): Column<IncomingAssignment>[] => [
   { key: 'id', header: 'Assignment', render: (row) => <span className="font-semibold">#{row.assignment_id}</span> },
   { key: 'incident', header: 'Incident', render: (row) => `#${row.incident_id} · ${row.incident_type}` },
   { key: 'severity', header: 'Severity', render: (row) => <SeverityBadge severity={row.severity} showLabel={false} /> },
@@ -22,6 +22,9 @@ const INCOMING_COLUMNS = (onConfirm: (row: IncomingAssignment) => void): Column<
   { key: 'crew', header: 'Crew', render: (row) => row.crew_name ?? '—' },
   { key: 'dispatched', header: 'Dispatched', render: (row) => formatDateTime(row.dispatched_at) },
   { key: 'status', header: 'Status', render: (row) => <StatusBadge status={row.status} kind="assignment" /> },
+  { key: 'eta', header: 'ETA', render: (row) => <span>{row.eta_seconds == null ? 'Unavailable' : `~${Math.max(1, Math.ceil(row.eta_seconds / 60))} min`}<small className="block text-muted">{formatDistance(row.road_distance_m)}</small></span> },
+  { key: 'routing', header: 'Routing', render: (row) => row.degraded ? <span className="font-semibold text-amber-700">Degraded</span> : 'Road' },
+  { key: 'readiness', header: 'Readiness', render: (row) => row.hospital_prepared_at ? <span className="text-emerald-700">Ready · {formatDateTime(row.hospital_prepared_at)}</span> : <Button size="sm" disabled={busyId === row.assignment_id} onClick={() => onReady(row)}>Prepare</Button> },
   {
     key: 'action',
     header: 'Action',
@@ -53,6 +56,7 @@ export default function HospitalIncomingPage() {
   const reservationsQuery = useSWR<BedReservation[]>('/api/hospital/reservations', { refreshInterval: 15000 });
   const [target, setTarget] = useState<IncomingAssignment | null>(null);
   const [busy, setBusy] = useState(false);
+  const [readyBusy, setReadyBusy] = useState<number | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
 
   async function confirmArrival() {
@@ -68,6 +72,19 @@ export default function HospitalIncomingPage() {
       setActionError(error);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function markReady(row: IncomingAssignment) {
+    setReadyBusy(row.assignment_id);
+    try {
+      await apiPost(`/api/hospital/incoming/${row.assignment_id}/ready`);
+      toast.success('Hospital readiness recorded', `Assignment #${row.assignment_id} is marked ready to receive.`);
+      await incomingQuery.mutate();
+    } catch (error) {
+      setActionError(error);
+    } finally {
+      setReadyBusy(null);
     }
   }
 
@@ -95,7 +112,7 @@ export default function HospitalIncomingPage() {
         >
           <Table
             rows={incomingQuery.data ?? []}
-            columns={INCOMING_COLUMNS((row) => setTarget(row))}
+            columns={INCOMING_COLUMNS((row) => setTarget(row), (row) => void markReady(row), readyBusy)}
             rowKey={(row) => row.assignment_id}
             caption="Incoming assignments"
           />

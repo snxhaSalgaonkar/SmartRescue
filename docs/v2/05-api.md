@@ -1,6 +1,6 @@
 # 05 — API Reference (V2 changes)
 
-> Part of the [Version 2 documentation set](README.md). Target V2 API; not implemented. Unlisted endpoints are unchanged from [`docs/v1/05-api.md`](../v1/05-api.md).
+> Part of the [Version 2 documentation set](README.md). V2 API contract and implementation status; unlisted endpoints are unchanged from [`docs/v1/05-api.md`](../v1/05-api.md).
 
 All authenticated endpoints keep the V1 contract: same-origin `/api/*`, HttpOnly JWT cookie, `X-CSRF-TOKEN` on every mutation, `{ "data": ... }` / `{ "error": ... }` envelope.
 

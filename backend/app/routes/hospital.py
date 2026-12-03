@@ -34,6 +34,14 @@ def incoming():
     return ok(queries.incoming(user))
 
 
+@bp.post("/hospital/incoming/<int:assignment_id>/ready")
+@role_required("hospital_staff")
+def mark_ready(assignment_id: int):
+    user = current_user()
+    queries.require_hospital(user)
+    return ok(queries.mark_hospital_ready(assignment_id, user))
+
+
 @bp.post("/assignments/<int:assignment_id>/confirm-arrival")
 @role_required("hospital_staff")
 def confirm_arrival(assignment_id: int):

@@ -21,6 +21,22 @@ class ApiError(Exception):
         return {"error": {"code": self.code, "message": self.message, "details": self.details}}
 
 
+# Application-level error codes added by V2. SQL errors keep the SQLSTATE map
+# below; these are raised directly by routes/queries.
+_ERROR_CODES = {
+    "RATE_LIMITED": (429, "Too many requests. Please try again shortly."),
+    "TOKEN_INVALID": (404, "This tracking link is invalid or has expired."),
+    "ROUTING_DISABLED": (409, "Routing is disabled and fallback routing is not allowed."),
+    "NO_ROUTE": (409, "No road route could be found between these points."),
+}
+
+
+def api_error(code: str, details: dict | None = None) -> ApiError:
+    """Build an ApiError for a V2 application-level error code."""
+    status, message = _ERROR_CODES[code]
+    return ApiError(code, status, message, details)
+
+
 _SQLSTATE_MAP = {
     "SR001": (409, "NO_AMBULANCE_AVAILABLE", "No suitable ambulance is available right now."),
     "SR002": (409, "NO_SUITABLE_HOSPITAL", "No hospital with the required department and a free bed was found."),
@@ -29,6 +45,8 @@ _SQLSTATE_MAP = {
     "SR005": (403, "FORBIDDEN", "You are not allowed to perform this action."),
     "SR006": (404, "NOT_FOUND", "The requested record was not found."),
     "SR007": (422, "VALIDATION_ERROR", "The submitted data is invalid."),
+    "SR008": (409, "ROUTING_DISABLED", "Routing is disabled and fallback routing is not allowed."),
+    "SR009": (409, "NO_ROUTE", "No road route could be found for a suitable response."),
     "23505": (409, "DUPLICATE", "A record with these details already exists."),
     "23503": (422, "INVALID_REFERENCE", "A referenced record does not exist."),
     "23514": (422, "VALIDATION_ERROR", "A database constraint rejected this value."),

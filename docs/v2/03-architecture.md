@@ -1,6 +1,6 @@
 # 03 — Architecture and Technology
 
-> Part of the [Version 2 documentation set](README.md). Target V2 architecture; not implemented.
+> Part of the [Version 2 documentation set](README.md). V2 target architecture; see the index for implementation status.
 
 ## 1. Guiding principle (unchanged)
 

@@ -1,6 +1,6 @@
 # 01 — Scope and Goals
 
-> Part of the [Version 2 documentation set](README.md). Describes the V2 target, not implemented behaviour.
+> Part of the [Version 2 documentation set](README.md). Describes V2 goals and target behaviour; see the index for implementation status.
 
 ## 1. Why V2 exists
 

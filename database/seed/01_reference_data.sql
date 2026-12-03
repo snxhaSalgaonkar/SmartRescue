@@ -49,10 +49,4 @@ INSERT INTO incident_type (name, required_dept_id, min_ambulance_type_id)
 SELECT 'Burn injury', d.dept_id, (SELECT ambulance_type_id FROM ambulance_type WHERE name = 'ICU')
 FROM department d WHERE d.name = 'Burns';
 
-INSERT INTO incident_type (name, required_dept_id, min_ambulance_type_id)
-SELECT 'Seizure', d.dept_id, (SELECT ambulance_type_id FROM ambulance_type WHERE name = 'BLS')
-FROM department d WHERE d.name = 'Neurology';
 
-INSERT INTO incident_type (name, required_dept_id, min_ambulance_type_id)
-SELECT 'Pediatric emergency', d.dept_id, (SELECT ambulance_type_id FROM ambulance_type WHERE name = 'ALS')
-FROM department d WHERE d.name = 'Pediatrics';

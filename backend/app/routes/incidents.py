@@ -1,5 +1,5 @@
 """Dispatcher incident routes."""
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 
 from ..auth import current_user, role_required
 from ..errors import ApiError
@@ -47,6 +47,15 @@ def hospital_recommendations(incident_id: int):
 @role_required("dispatcher")
 def dispatch(incident_id: int):
     return ok(queries.dispatch(incident_id, current_user()))
+
+
+@bp.get("/incidents/<int:incident_id>/tracking-link")
+@role_required("dispatcher", "admin")
+def tracking_link(incident_id: int):
+    queries.get_incident(incident_id)
+    return ok(queries.tracking_link(
+        incident_id, current_app.config["TRACKING_TOKEN_TTL_HOURS"]
+    ))
 
 
 @bp.post("/incidents/<int:incident_id>/cancel")

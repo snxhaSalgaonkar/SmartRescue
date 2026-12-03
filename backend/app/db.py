@@ -88,6 +88,24 @@ def call_function(function_name: str, *args, retry: bool = True) -> list[dict]:
             with connection() as conn:
                 with conn.transaction():
                     with conn.cursor() as cur:
+                        # Keep routing policy scoped to this transaction so pooled
+                        # connections cannot leak one request's settings to another.
+                        cur.execute(
+                            "SELECT set_config('smartrescue.routing_enabled', %s, true), "
+                            "set_config('smartrescue.routing_fallback_enabled', %s, true), "
+                            "set_config('smartrescue.gps_freshness_seconds', %s, true), "
+                            "set_config('smartrescue.ambulance_shortlist_size', %s, true), "
+                            "set_config('smartrescue.hospital_shortlist_size', %s, true), "
+                            "set_config('smartrescue.tracking_token_ttl_hours', %s, true)",
+                            (
+                                str(bool(current_app.config.get("ROUTING_ENABLED", True))).lower(),
+                                str(bool(current_app.config.get("ROUTING_FALLBACK_ENABLED", True))).lower(),
+                                str(current_app.config.get("GPS_FRESHNESS_SECONDS", 60)),
+                                str(current_app.config.get("AMBULANCE_SHORTLIST_SIZE", 10)),
+                                str(current_app.config.get("HOSPITAL_SHORTLIST_SIZE", 5)),
+                                str(current_app.config.get("TRACKING_TOKEN_TTL_HOURS", 24)),
+                            ),
+                        )
                         cur.execute(statement, args)
                         return cur.fetchall()
         except psycopg.Error as exc:

@@ -2,11 +2,15 @@
 
 **Emergency Ambulance Dispatch and Hospital Coordination System**
 
-> **Version:** 2 (design specification — **not implemented yet**)  
+> **Version:** 2 (implementation in progress; see the status below)
 > **Baseline:** Version 1, frozen and documented in [`docs/v1/`](../v1/README.md)  
-> **Scope:** This directory specifies the target V2 system. V1 remains the implemented record; V2 is the plan for what changes and why.
+> **Scope:** This directory specifies V2 requirements and records the implementation progress. V1 remains the frozen baseline.
 
-Version 2 keeps the V1 database-centred design and adds live location, road-network routing, a mobile crew interface, a public reporter tracking link, and hospital arrival readiness. It does **not** rewrite V1 history. Anything described here is a V2 change or a V2 target state.
+Version 2 keeps the V1 database-centred design and adds live location, road-network routing, a mobile crew interface, a public reporter tracking link, and hospital arrival readiness. It does **not** rewrite V1 history. These documents remain the V2 requirements; repository code now implements several major workflows while others remain incomplete.
+
+## Implementation status
+
+The working tree contains V2 migrations `011`–`017`, pgRouting graph tooling, live GPS updates, ranked dispatch and hospital selection, public tracking APIs, readiness APIs, and a mobile crew workflow. The dispatcher, hospital, admin, and public interfaces are being brought into parity with those APIs. V2 is **not yet complete**: real OSM import/refresh and HTTPS deployment still need environment-specific setup, and the full acceptance plan in [09-migration-plan.md](09-migration-plan.md) has not been executed. See the repository README and [08-operations.md](08-operations.md) for setup.
 
 ---
 
@@ -98,7 +102,7 @@ These remain out of scope (see [10-limitations-and-decisions.md](10-limitations-
 
 1. **This `docs/v2/` set** — target V2 design.
 2. `docs/v1/` — the implemented baseline that V2 extends.
-3. V1 executable code — current behaviour.
+3. V1 executable code — baseline behaviour; V2 code is the implementation in progress.
 4. `documents/Architecture.md` and `documents/PRD.md` — historical V1 design.
 
 ## How to read this set

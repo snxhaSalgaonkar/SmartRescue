@@ -32,7 +32,7 @@ Copy `.env.example` to `.env` as in V1, then add:
 | `PUBLIC_RATE_LIMIT_PER_MIN` | Public endpoint limit | `30` |
 | `COOKIE_SECURE` | Must be `true` in real deployment | `true` |
 
-> The V1 security warning still applies: the checked-in `.env.example` must be sanitized and its credentials rotated before sharing.
+> `.env.example` contains local placeholders only. Keep real deployment values in a private `.env` or secret manager; use HTTPS and secure cookies for device GPS.
 
 ## 3. Database setup order
 

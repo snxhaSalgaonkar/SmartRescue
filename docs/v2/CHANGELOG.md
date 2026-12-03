@@ -1,41 +1,35 @@
-# V2 Documentation Changelog
+# V2 Implementation Progress
 
-> Part of the [Version 2 documentation set](README.md). Records the creation of this design set. No source code was changed.
+> Tracks repository implementation against the V2 specification. V1 documentation remains frozen.
 
-**Date:** 2026-12-03
+**Updated:** 2026-12-03
 
-## Added
+## Present in the working tree
 
-- `docs/v2/README.md` — index, status (design, not implemented), resolved decisions, quick facts.
-- `docs/v2/01-scope-and-goals.md` — goals, success metrics, roles including public reporter, scope, assumptions, glossary.
-- `docs/v2/02-changes-from-v1.md` — definitive, traceable V1 → V2 change list (V2-01…V2-76) with a summary of unchanged behaviour.
-- `docs/v2/03-architecture.md` — target architecture: pgRouting, OSM graph, GPS freshness, two-stage ranking, fallback, public-tracking security, repo and config additions.
-- `docs/v2/04-database.md` — migrations 011–017, new columns, routing graph, functions, indexes, concurrency, seed changes, retention.
-- `docs/v2/05-api.md` — changed and new endpoints, including the unauthenticated public tracking API, examples, and new error codes.
-- `docs/v2/06-workflows.md` — routing-aware dispatch decisions, GPS lifecycle, reporter lifecycle, readiness lifecycle, returning ambulances, fallback.
-- `docs/v2/07-interfaces-by-role.md` — distinct interfaces per role, mobile-first crew, hospital readiness, public reporter page.
-- `docs/v2/08-operations.md` — pgRouting/OSM setup, env vars, HTTPS, verification, benchmarks, security/privacy, refresh, troubleshooting.
-- `docs/v2/09-migration-plan.md` — phased delivery, acceptance criteria, risks, rollback, tests.
-- `docs/v2/10-limitations-and-decisions.md` — resolved decisions, V2 limitations, assumptions, open items, definition of done.
-- `docs/v2/CHANGELOG.md` — this file.
+- Migrations `011`–`017` add pgRouting graph objects, GPS metadata, assignment readiness and ETA fields, tracking tokens, ranking functions, dispatch updates, indexes, and grants.
+- Synthetic road graph generation and routing query helpers support local demos without an OSM extract.
+- Backend routes cover live crew locations, route lookup, ranked candidates and hospitals, tracking links/public tracking, routing health, and hospital readiness.
+- Crew UI includes GPS sharing, route/ETA display, mobile controls, and status updates.
+- Dispatcher detail now consumes the V2 ranking contracts and provides a reporter link.
+- Hospital incoming screen displays ETA/degraded state and readiness controls; admin overview displays graph health; reporter has a public tracking page.
+- Routing configuration is applied per database transaction to prevent connection-pool setting leakage.
 
-## Decisions incorporated
+## Remaining delivery work
 
-- Ambulance: GiST top-10 → pgRouting road time; freshness 60 s; latest position only.
-- Hospital: distance top-5 → pgRouting road time from the incident; occupancy tie-break.
-- Crew: mobile-first browser app with GPS, map, route, ETA.
-- Reporter: tokenized public link showing status + approximate ETA only.
-- Hospital staff: incoming ETA + prepare-to-receive readiness.
-- Zones: policy/fallback and mutual aid, not primary road-mode sort.
-- Returning ambulances: stay `available`, dispatchable from live position.
-- Routing failure: degraded fallback to V1 ordering.
+- Configure and validate an actual OSM import and graph refresh process for the deployment area. The synthetic grid is demo infrastructure, not a road-accurate network.
+- Complete dispatcher route preview/map presentation and expose GPS freshness/accuracy clearly in its candidate list.
+- Review production public tracking rate limiting behind the chosen proxy and deployment topology.
+- Configure HTTPS and secure cookies for real-device geolocation.
+- Execute the V2 acceptance plan, including database migrations, SQL/API coverage, concurrent dispatch, frontend typecheck/build, and routing benchmarks. No results are claimed here.
+- Provide deployment-specific OSM import automation with graph validation and refresh rollback; the local synthetic grid is available for demos.
 
-## Not changed
+## Changes in this update
 
-- Anything under `docs/v1/` (V1 record frozen).
-- Any file under `backend/`, `frontend/src/`, `database/`, or `scripts/`.
-- Any runtime behaviour, schema, seed data, or configuration.
-
-## Status note
-
-This is a **design specification**. V2 is not implemented. The V1 implementation remains the only running system until the phases in [09-migration-plan.md](09-migration-plan.md) are executed.
+- Corrected the dispatcher UI for the new `{ rank_source, candidates/recommendations }` response envelope.
+- Enforced `ROUTING_FALLBACK_ENABLED=false` consistently for ranked recommendations, dispatch, and public ETA projection.
+- Refreshed dispatcher candidate and hospital ranking data by polling, so the freshness display stays current.
+- Added route preview, candidate GPS freshness/accuracy, and stale ambulance markers to dispatcher views.
+- Added public reporter tracking UI with polling, estimate disclaimer, and no-index metadata.
+- Added incoming hospital ETA/readiness and admin routing health views.
+- Made database routing flags and configured V2 limits available to SQL functions within the current transaction.
+- Updated the specification index to distinguish delivered code from remaining setup and acceptance work.

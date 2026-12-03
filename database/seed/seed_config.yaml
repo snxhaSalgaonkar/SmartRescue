@@ -3,26 +3,33 @@ database:
   dsn_env: OWNER_DATABASE_URL        # migrations/seed use the owner role
 
 area:
-  # Default: Bengaluru-like bounding box (lon/lat).
-  min_lon: 77.38
-  max_lon: 77.78
-  min_lat: 12.80
-  max_lat: 13.12
+  # Goa-region bounding box (lon/lat), spanning North and South Goa.
+  min_lon: 73.65
+  max_lon: 74.35
+  min_lat: 14.85
+  max_lat: 15.80
   utm_srid: 32643                    # metric SRID for hotspot eps in metres
+  # Approximate town centres, ordered as North to South Goa demo coverage.
+  town_centers:
+    - [73.8125, 15.6002]             # Mapusa
+    - [73.8278, 15.4909]             # Panaji
+    - [74.0124, 15.3991]             # Ponda
+    - [73.8440, 15.3860]             # Vasco da Gama
+    - [73.9862, 15.2832]             # Margao
 
 grid:
-  rows: 3
-  cols: 4                            # 12 zones
+  rows: 2
+  cols: 2                            # 4 zones; reciprocal neighbor rows stay <= 10
 
 counts:
-  hospitals: 30
-  ambulances: 500
-  historical_incidents: 50000
-  reported_incidents: 20            # ready for the dispatcher to act on
-  active_incidents: 3               # live assignments for crew/hospital demo
-  dispatched_fraction: 0.90         # share of historical incidents with an assignment
-  crew_ambulances: 60               # sample crew accounts
-  available_fraction: 0.60
+  hospitals: 5
+  ambulances: 12
+  historical_incidents: 0
+  reported_incidents: 4             # ready for the dispatcher to act on
+  active_incidents: 1               # one live dispatch to keep audit rows bounded
+  dispatched_fraction: 0.90
+  crew_ambulances: 3                # three crew accounts; total users stays at 10
+  available_fraction: 0.75
 
 credentials:
   # Seeded demo accounts all use this password. Change it in any real deployment.

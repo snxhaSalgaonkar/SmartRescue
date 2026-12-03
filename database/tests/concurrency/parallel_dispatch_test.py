@@ -53,6 +53,10 @@ def create_incident(dsn: str) -> tuple[int, int]:
             cur.execute("SELECT COALESCE(max(log_id), 0) FROM status_log")
             baseline_log_id: int = cur.fetchone()[0]
 
+            # V2 excludes positions older than 60 s.
+            cur.execute("UPDATE ambulance SET last_ping_at = now() "
+                        "WHERE status = 'available' AND last_location IS NOT NULL")
+
             cur.execute("SELECT count(*) FROM ambulance "
                         "WHERE status = 'available' AND last_location IS NOT NULL")
             if cur.fetchone()[0] < 1:

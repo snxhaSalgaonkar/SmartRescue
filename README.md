@@ -8,7 +8,7 @@ SmartRescue is a full-stack, role-based web application for a single emergency m
 
 > **Version 1 documentation:** this README covers setup and operations. The corrected, complete Version 1 record — features, architecture, database design, API, workflows, results, and limitations — lives in [`docs/v1/`](docs/v1/README.md). It describes only what V1 implements.
 >
-> **Version 2 design (not implemented):** the target design for live GPS, pgRouting road-time ranking, a mobile crew app, reporter tracking, and hospital readiness lives in [`docs/v2/`](docs/v2/README.md). It is a specification only; the running code is still V1.
+> **Version 2 implementation in progress:** the V2 source changes and target requirements are tracked in [`docs/v2/`](docs/v2/README.md). The working tree includes road-time dispatch, crew GPS/maps, reporter tracking, and hospital readiness. Some deployment setup and acceptance checks remain; see the V2 status and operations guide before a demo.
 
 ---
 
@@ -79,7 +79,7 @@ Key repository locations:
 
 | Path | Purpose |
 |---|---|
-| `database/migrations/` | Numbered SQL migrations 001–010 (schema, indexes, functions, triggers, views, roles) |
+| `database/migrations/` | Numbered SQL migrations 001–017 (V1 schema and V2 routing, GPS, readiness, tracking) |
 | `database/seed/` | `seed_config.yaml`, `01_reference_data.sql`, `generate_seed.py` (50k+ incidents) |
 | `backend/` | Flask app (`app/`), `requirements.txt`, `wsgi.py`, `tests/` |
 | `frontend/` | Next.js App Router application (all four role interfaces and the live map) |
@@ -94,10 +94,11 @@ Key repository locations:
 | Role | What they can do |
 |---|---|
 | **All roles** | Log in with email/password (argon2 hashes), HttpOnly-cookie session, logout, role-based redirect and API enforcement |
-| **Dispatcher** | Register an incident (map click or coordinates), see zone auto-assigned, rank nearest suitable ambulances (mutual aid across neighbouring zones), see hospital recommendations, dispatch atomically, cancel an incident, view incident timeline and the live map of ambulances/hospitals/active incidents |
-| **Crew** | See the current assignment, update status (On Scene → Transporting → Arrived), send ambulance location pings, toggle own ambulance Available/Out of Service, view assignment history |
-| **Hospital staff** | View/edit department-level bed counts for their own hospital, see incoming assignments, confirm patient arrival (completes assignment, closes incident, frees ambulance), view reservations |
-| **Admin** | Manage users, ambulances, hospitals/departments, zones and neighbours, incident types; view response-time percentiles, hospital load, incident hotspots, utilisation, and the audit log |
+| **Dispatcher** | Register and cancel incidents, compare fresh ambulances by road ETA, review road-time hospital recommendations, dispatch atomically, preview a route, share a reporter tracking link, and view the incident timeline and live map |
+| **Crew** | Use the mobile-first browser interface, share live GPS while on duty, see route and ETA to the scene/hospital, update status (On Scene → Transporting → Arrived), and view assignment history |
+| **Hospital staff** | View/edit department-level bed counts, monitor incoming live ETA, mark ready to receive, confirm patient arrival, and view reservations |
+| **Admin** | Manage users, ambulances, hospitals/departments, zones and neighbours, incident types; view routing graph health, analytics, and the audit log |
+| **Reporter** | Open a tokenized public link to see response status and approximate ETA without an account |
 
 See [PRD §5](documents/PRD.md) for the full feature IDs and the role-access matrix.
 

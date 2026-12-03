@@ -90,13 +90,6 @@ V1 limitations in [`docs/v1/09-limitations.md`](../v1/09-limitations.md) are the
 
 V2 does **not** change the V1 limitations around notifications, multi-vehicle response, patient records, billing, multi-tenancy, or the bed lifecycle.
 
-## 7. Definition of done (documentation stage)
+## 7. V2 delivery status
 
-For this documentation task:
-
-- [x] V2 scope and resolved decisions captured.
-- [x] Traceable V1 → V2 change list.
-- [x] Architecture, database, API, workflow, UI, and operations designs written.
-- [x] Migration plan, risks, and acceptance criteria written.
-- [x] V1 documentation left frozen.
-- [x] No source code changed.
+The target scope and migration plan are documented, and substantial V2 code is present. V2 is not declared complete until deployment-specific road data is loaded and the acceptance checks in [09-migration-plan.md](09-migration-plan.md) have been run. See [CHANGELOG.md](CHANGELOG.md) for the current implementation inventory and remaining delivery work.

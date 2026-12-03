@@ -1,6 +1,11 @@
 """Dispatcher incident queries: reads plus the dispatch/cancel function calls."""
+import secrets
+
+from flask import current_app
+
 from .. import db
 from ..errors import ApiError
+from . import iso
 
 ACTIVE = "('dispatched','on_scene','transporting','arrived')"
 
@@ -12,7 +17,8 @@ SELECT i.incident_id, i.reported_at, i.severity, i.status, i.zone_id, i.incident
        it.name AS incident_type_name, it.required_dept_id, it.min_ambulance_type_id,
        z.name AS zone_name,
        a.assignment_id, a.status AS assignment_status, a.dispatched_at, a.on_scene_at,
-       a.transporting_at, a.arrived_at, a.released_at, a.hospital_id, a.ambulance_id,
+       a.transporting_at, a.arrived_at, a.released_at, a.hospital_prepared_at,
+       a.hospital_id, a.ambulance_id,
        am.reg_no AS ambulance_reg, am.status AS ambulance_status, at.name AS ambulance_type,
        h.name AS hospital_name,
        d.name AS required_dept_name
@@ -28,10 +34,13 @@ LEFT JOIN hospital h ON h.hospital_id = a.hospital_id
 
 
 def register(payload, user: dict) -> int:
+    # The token is generated here (cryptographically secure, >=32 chars) and
+    # validated again inside register_incident before it is stored.
+    tracking_token = secrets.token_urlsafe(24)
     rows = db.call_function(
         "register_incident",
         payload.lon, payload.lat, payload.incident_type_id,
-        payload.severity, user["user_id"], payload.zone_id,
+        payload.severity, user["user_id"], payload.zone_id, tracking_token,
     )
     return rows[0]["register_incident"]
 
@@ -55,12 +64,68 @@ def get_incident(incident_id: int) -> dict:
     return row
 
 
-def ambulance_candidates(incident_id: int) -> list[dict]:
-    return db.call_function("find_nearest_ambulances", incident_id, 8, 3)
+def ambulance_candidates(incident_id: int) -> dict:
+    """Two-stage ranked candidates plus the overall ranking mode."""
+    rows = db.fetchall(
+        """
+        SELECT ambulance_id, reg_no, type_name, home_zone_id,
+               distance_m, travel_time_s, road_distance_m,
+               last_ping_at, accuracy_m, zone_depth,
+               ST_AsGeoJSON(route_geom)::json AS route
+        FROM public.find_ambulances_ranked(%s, %s, %s)
+        """,
+        (
+            incident_id,
+            current_app.config["AMBULANCE_SHORTLIST_SIZE"],
+            current_app.config["GPS_FRESHNESS_SECONDS"],
+        ),
+    )
+    if not current_app.config.get("ROUTING_FALLBACK_ENABLED", True):
+        road_rows = [row for row in rows if row["travel_time_s"] is not None]
+        if rows and not road_rows:
+            raise ApiError("NO_ROUTE", 409, "No road route could be found for a suitable ambulance.")
+        rows = road_rows
+    for row in rows:
+        row["last_ping_at"] = iso(row.get("last_ping_at"))
+    rank_source = "road" if any(row["travel_time_s"] is not None for row in rows) else "fallback"
+    return {"rank_source": rank_source, "candidates": rows}
 
 
-def hospital_recommendations(incident_id: int) -> list[dict]:
-    return db.call_function("recommend_hospitals", incident_id, 8, 0.7, 0.3)
+def hospital_recommendations(incident_id: int) -> dict:
+    rows = db.call_function(
+        "find_hospitals_ranked",
+        incident_id,
+        current_app.config["HOSPITAL_SHORTLIST_SIZE"],
+        0.7,
+        0.3,
+    )
+    if not current_app.config.get("ROUTING_FALLBACK_ENABLED", True):
+        road_rows = [row for row in rows if row["travel_time_s"] is not None]
+        if rows and not road_rows:
+            raise ApiError("NO_ROUTE", 409, "No road route could be found for a suitable hospital.")
+        rows = road_rows
+    rank_source = "road" if any(row["travel_time_s"] is not None for row in rows) else "fallback"
+    return {"rank_source": rank_source, "recommendations": rows}
+
+
+def tracking_link(incident_id: int, ttl_hours: int) -> dict:
+    """Get (or create) the read-only public token and the shareable URL."""
+    rows = db.call_function("ensure_tracking_token", incident_id, ttl_hours)
+    row = rows[0]
+    token = row["tracking_token"]
+    base = (current_app.config["PUBLIC_BASE_URL"] or "").rstrip("/")
+    return {
+        "incident_id": row["incident_id"],
+        "url": f"{base}/track/{token}",
+        "token": token,
+        # Null while the incident is still active; set on closure/cancellation.
+        "expires_at": iso(row["tracking_expires_at"]),
+    }
+
+
+def public_tracking(token: str) -> dict | None:
+    rows = db.call_function("get_public_tracking", token)
+    return rows[0] if rows else None
 
 
 def dispatch(incident_id: int, user: dict) -> dict:

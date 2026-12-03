@@ -1,6 +1,7 @@
 """Pydantic request models: validation at the API edge."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from flask import request
@@ -38,6 +39,14 @@ class AssignmentStatusIn(StrictModel):
 class LocationIn(StrictModel):
     lon: float = Field(ge=-180, le=180)
     lat: float = Field(ge=-90, le=90)
+    # V2 live-position metadata. All optional so V1 lon/lat-only clients keep working.
+    accuracy_m: float | None = Field(default=None, ge=0)
+    source: Literal["gps", "manual"] = "gps"
+    # Client timestamp is accepted for future use/diagnostics; the server always
+    # stamps ambulance.last_ping_at with now() inside update_ambulance_location.
+    recorded_at: datetime | None = None
+    heading_deg: float | None = Field(default=None, ge=0, le=360)
+    speed_mps: float | None = Field(default=None, ge=0)
 
 
 class AvailabilityIn(StrictModel):

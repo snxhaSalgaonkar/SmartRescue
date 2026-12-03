@@ -4,8 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
-import { apiPost } from '@/lib/api';
-import { formatDateTime, formatDistance, formatCoordinate } from '@/lib/format';
+import { apiGet, apiPost } from '@/lib/api';
+import { formatDateTime, formatDistance, formatCoordinate, formatAge, isPingFresh } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { statusMeta, type StatusKind } from '@/lib/statusLabels';
 import type {
@@ -16,6 +16,9 @@ import type {
   HospitalRecommendation,
   Incident,
   TimelineEntry,
+  AmbulanceCandidatesResponse,
+  HospitalRecommendationsResponse,
+  TrackingLink,
 } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -24,6 +27,8 @@ import { Modal } from '@/components/ui/Modal';
 import { SeverityBadge, StatusBadge } from '@/components/ui/StatusBadge';
 import { Table, type Column } from '@/components/ui/Table';
 import { Textarea } from '@/components/ui/Input';
+import { RouteMap } from '@/components/map/RouteMap';
+import { RankSourceBadge } from '@/components/ui/RankBadge';
 import { useToast } from '@/components/ui/Toast';
 
 const ENTITY_KIND: Record<string, StatusKind> = {
@@ -38,6 +43,8 @@ const CANDIDATE_COLUMNS: Column<AmbulanceCandidate>[] = [
   { key: 'type', header: 'Type', render: (row) => row.type_name },
   { key: 'zone', header: 'Home zone depth', render: (row) => row.zone_depth === 0 ? 'Local' : `${row.zone_depth} hops` },
   { key: 'distance', header: 'Distance', render: (row) => formatDistance(row.distance_m) },
+  { key: 'road', header: 'Road ETA', render: (row) => row.travel_time_s == null ? 'Fallback estimate' : `${Math.ceil(row.travel_time_s / 60)} min` },
+  { key: 'freshness', header: 'GPS freshness', render: (row) => <span className={isPingFresh(row.last_ping_at) ? 'text-emerald-700' : 'text-amber-700'}>{formatAge(row.last_ping_at)}{row.accuracy_m == null ? '' : ` · ±${Math.round(row.accuracy_m)} m`}</span> },
 ];
 
 const HOSPITAL_COLUMNS: Column<HospitalRecommendation>[] = [
@@ -45,6 +52,7 @@ const HOSPITAL_COLUMNS: Column<HospitalRecommendation>[] = [
   { key: 'name', header: 'Hospital', render: (row) => <span className="font-semibold">{row.name}</span> },
   { key: 'beds', header: 'Free beds', render: (row) => `${row.available_beds} / ${row.total_beds}` },
   { key: 'distance', header: 'Distance', render: (row) => formatDistance(row.distance_m) },
+  { key: 'eta', header: 'Road ETA', render: (row) => row.travel_time_s == null ? 'Fallback estimate' : `${Math.ceil(row.travel_time_s / 60)} min` },
   { key: 'score', header: 'Score', render: (row) => row.score.toFixed(3) },
 ];
 
@@ -58,6 +66,8 @@ export default function IncidentDetailPage() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState<'dispatch' | 'cancel' | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
+  const [trackingLink, setTrackingLink] = useState<TrackingLink | null>(null);
+  const [linkBusy, setLinkBusy] = useState(false);
 
   const incidentKey = incidentId ? `/api/incidents/${incidentId}` : null;
   const candidatesKey = incidentId ? `/api/incidents/${incidentId}/ambulance-candidates` : null;
@@ -65,8 +75,8 @@ export default function IncidentDetailPage() {
   const timelineKey = incidentId ? `/api/incidents/${incidentId}/timeline` : null;
 
   const incidentQuery = useSWR<Incident>(incidentKey);
-  const candidatesQuery = useSWR<AmbulanceCandidate[]>(candidatesKey);
-  const hospitalsQuery = useSWR<HospitalRecommendation[]>(hospitalsKey);
+  const candidatesQuery = useSWR<AmbulanceCandidatesResponse>(candidatesKey, { refreshInterval: 10000 });
+  const hospitalsQuery = useSWR<HospitalRecommendationsResponse>(hospitalsKey, { refreshInterval: 15000 });
   const timelineQuery = useSWR<TimelineEntry[]>(timelineKey);
   const { data: user } = useSWR<CurrentUser>('/api/auth/me');
 
@@ -109,6 +119,25 @@ export default function IncidentDetailPage() {
       setActionError(error);
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function shareTrackingLink() {
+    if (!incidentId) return;
+    setLinkBusy(true);
+    try {
+      const result = await apiGet<TrackingLink>(`/api/incidents/${incidentId}/tracking-link`);
+      setTrackingLink(result);
+      try {
+        await navigator.clipboard?.writeText(result.url);
+        toast.success('Reporter link ready', 'The tracking URL was copied when clipboard access is available.');
+      } catch {
+        toast.success('Reporter link ready', 'Copy the tracking URL shown below to share it.');
+      }
+    } catch (error) {
+      setActionError(error);
+    } finally {
+      setLinkBusy(false);
     }
   }
 
@@ -164,6 +193,7 @@ export default function IncidentDetailPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          {incident && <Button variant="secondary" onClick={() => void shareTrackingLink()} loading={linkBusy}>Reporter link</Button>}
           {canDispatch && <Button onClick={() => setDispatchOpen(true)}>Dispatch nearest</Button>}
           {canCancel && (
             <Button variant="danger" onClick={() => setCancelOpen(true)}>
@@ -172,6 +202,11 @@ export default function IncidentDetailPage() {
           )}
         </div>
       </div>
+
+      {trackingLink && <Card title="Reporter tracking link" description="Share this private link with the reporter.">
+        <a className="break-all text-sm font-semibold text-brand underline" href={trackingLink.url} target="_blank" rel="noreferrer">{trackingLink.url}</a>
+        <p className="mt-2 text-xs text-muted">{trackingLink.expires_at ? `Expires ${formatDateTime(trackingLink.expires_at)}` : 'Expires after incident closure and the retention period.'}</p>
+      </Card>}
 
       {actionError !== null && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-danger">
@@ -225,7 +260,7 @@ export default function IncidentDetailPage() {
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Hospital</dt>
-                <dd className="mt-1 text-sm">{incident.hospital_name ?? 'Not selected'}</dd>
+                <dd className="mt-1 text-sm">{incident.hospital_name ?? 'Not selected'}{incident.hospital_prepared_at && <span className="ml-2 text-emerald-700">Ready · {formatDateTime(incident.hospital_prepared_at)}</span>}</dd>
               </div>
             </dl>
           )}
@@ -235,36 +270,45 @@ export default function IncidentDetailPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card
           title="Ranked ambulance candidates"
-          description="Nearest suitable vehicles from the incident zone and its neighbours."
+          description={`Ranked by ${candidatesQuery.data?.rank_source ?? 'road'} travel time. Stale GPS positions are excluded.`}
         >
           <DataBoundary
             isLoading={candidatesQuery.isLoading}
             error={candidatesQuery.error}
-            empty={candidatesQuery.data?.length === 0}
+            empty={candidatesQuery.data?.candidates.length === 0}
             emptyTitle="No suitable ambulance"
             emptyDescription="No ambulance is free right now. Try again or widen the search."
             onRetry={() => void candidatesQuery.mutate()}
           >
-            <Table rows={candidatesQuery.data ?? []} columns={CANDIDATE_COLUMNS} rowKey={(row) => row.ambulance_id} compact />
+            <Table rows={candidatesQuery.data?.candidates ?? []} columns={CANDIDATE_COLUMNS} rowKey={(row) => row.ambulance_id} compact />
           </DataBoundary>
         </Card>
 
         <Card
           title="Hospital recommendations"
-          description="Ranked by distance and available beds for the required department."
+          description={`Top distance shortlist ranked by ${hospitalsQuery.data?.rank_source ?? 'road'} travel time from the incident.`}
         >
           <DataBoundary
             isLoading={hospitalsQuery.isLoading}
             error={hospitalsQuery.error}
-            empty={hospitalsQuery.data?.length === 0}
+            empty={hospitalsQuery.data?.recommendations.length === 0}
             emptyTitle="No suitable hospital"
             emptyDescription="No hospital has a free bed in the required department right now."
             onRetry={() => void hospitalsQuery.mutate()}
           >
-            <Table rows={hospitalsQuery.data ?? []} columns={HOSPITAL_COLUMNS} rowKey={(row) => row.hospital_id} compact />
+            <Table rows={hospitalsQuery.data?.recommendations ?? []} columns={HOSPITAL_COLUMNS} rowKey={(row) => row.hospital_id} compact />
           </DataBoundary>
         </Card>
       </div>
+
+      {candidatesQuery.data?.candidates[0]?.route && incident && <Card title="Top ambulance route" description="Road route from the highest-ranked ambulance to the incident scene." actions={<RankSourceBadge source={candidatesQuery.data.rank_source} />} bodyClassName="p-0">
+        <RouteMap
+          route={candidatesQuery.data.candidates[0].route ?? null}
+          center={[incident.lat, incident.lon]}
+          markers={[{ position: [incident.lat, incident.lon], label: 'Incident scene', glyph: '!' }]}
+          height={360}
+        />
+      </Card>}
 
       <Card title="Incident timeline" description="Every status change recorded for this response.">
         <DataBoundary

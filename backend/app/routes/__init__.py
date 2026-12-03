@@ -15,10 +15,12 @@ def register_blueprints(app) -> None:
     from .hospital import bp as hospital_bp
     from .incidents import bp as incidents_bp
     from .map import bp as map_bp
+    from .public import bp as public_bp
     from .reference import bp as reference_bp
+    from .routing import bp as routing_bp
 
     for blueprint in (
         auth_bp, reference_bp, incidents_bp, map_bp,
-        crew_bp, hospital_bp, admin_bp,
+        crew_bp, hospital_bp, admin_bp, routing_bp, public_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")

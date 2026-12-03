@@ -11,6 +11,12 @@
 
 BEGIN;
 
+-- V2 dispatching only considers positions fresh within 60 s. Keep this test
+-- deterministic even when it runs long after a seed.
+UPDATE ambulance
+SET last_ping_at = now()
+WHERE status = 'available' AND last_location IS NOT NULL;
+
 -- ---------------------------------------------------------------------------
 -- F1: find_nearest_ambulances returns suitable, ordered results.
 -- ---------------------------------------------------------------------------

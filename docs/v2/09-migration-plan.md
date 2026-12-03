@@ -1,6 +1,6 @@
 # 09 — Migration Plan (V1 → V2)
 
-> Part of the [Version 2 documentation set](README.md). Delivery plan; no implementation is performed by this documentation task.
+> Part of the [Version 2 documentation set](README.md). Delivery and acceptance plan. Track repository progress in [CHANGELOG.md](CHANGELOG.md).
 
 ## 1. Principles
 

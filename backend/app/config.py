@@ -33,6 +33,18 @@ class Config:
     DB_POOL_MIN = _int("DB_POOL_MIN", 1)
     DB_POOL_MAX = _int("DB_POOL_MAX", 10)
 
+    # V2 routing and live-position policy.
+    GPS_FRESHNESS_SECONDS = _int("GPS_FRESHNESS_SECONDS", 60)
+    AMBULANCE_SHORTLIST_SIZE = _int("AMBULANCE_SHORTLIST_SIZE", 10)
+    HOSPITAL_SHORTLIST_SIZE = _int("HOSPITAL_SHORTLIST_SIZE", 5)
+    ROUTING_ENABLED = _bool("ROUTING_ENABLED", True)
+    ROUTING_FALLBACK_ENABLED = _bool("ROUTING_FALLBACK_ENABLED", True)
+
+    # Public tracking tokens and rate limiting.
+    TRACKING_TOKEN_TTL_HOURS = _int("TRACKING_TOKEN_TTL_HOURS", 24)
+    PUBLIC_RATE_LIMIT_PER_MIN = _int("PUBLIC_RATE_LIMIT_PER_MIN", 60)
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:3000")
+
     # JWT in an HttpOnly cookie (AD12). CSRF double-submit protects mutations.
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-only-insecure-secret-change-me")
     JWT_ACCESS_TOKEN_HOURS = _int("JWT_ACCESS_TOKEN_HOURS", 8)

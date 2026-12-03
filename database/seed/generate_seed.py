@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import os
 import random
+import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -123,27 +124,34 @@ def main() -> int:
                         )
 
             def random_point():
-                z = random.randrange(len(zone_boxes))
-                x1, y1, x2, y2 = zone_boxes[z]
-                return random.uniform(x1, x2), random.uniform(y1, y2), z
+                # Keep demo markers near real Goa towns instead of scattering
+                # them into the Arabian Sea within a broad rectangular bbox.
+                cx, cy = random.choice(area["town_centers"])
+                lon = clamp(random.gauss(cx, 0.008), area["min_lon"], area["max_lon"])
+                lat = clamp(random.gauss(cy, 0.008), area["min_lat"], area["max_lat"])
+                z = next((i for i, (x1, y1, x2, y2) in enumerate(zone_boxes)
+                          if x1 <= lon <= x2 and y1 <= lat <= y2), 0)
+                return lon, lat, z
 
             # ---- Hospitals and bed counts ----------------------------------
             print("seeding hospitals ...")
             hospital_ids = []
+            hospital_locations = {}
+            town_names = ["Mapusa", "Panaji", "Ponda", "Vasco da Gama", "Margao"]
             for h in range(counts["hospitals"]):
-                lon, lat, _ = random_point()
+                lon, lat = area["town_centers"][h]
                 cur.execute(
                     "INSERT INTO hospital (name, location) VALUES (%s, %s::geography) RETURNING hospital_id",
-                    (f"City Hospital {h + 1}", wkt_point(lon, lat)),
+                    (f"Goa Regional Hospital - {town_names[h]}", wkt_point(lon, lat)),
                 )
-                hospital_ids.append(cur.fetchone()[0])
+                hospital_id = cur.fetchone()[0]
+                hospital_ids.append(hospital_id)
+                hospital_locations[hospital_id] = (lon, lat)
             bed_rows = []
             for h, hospital_id in enumerate(hospital_ids, start=1):
-                chosen = set(random.sample(dept_ids, random.randint(5, 8)))
-                if h <= 3:  # active demo incidents use Cardiology
-                    chosen.add(depts["Cardiology"])
-                if h == 1:  # guarantee every department has at least one hospital
-                    chosen.update(dept_ids)
+                # Limit the demo matrix to two departments per hospital, keeping
+                # every table at ten rows or fewer while covering the dispatch demo.
+                chosen = {depts["Cardiology"], depts["Trauma"]}
                 for dept_id in sorted(chosen):
                     total = random.randint(20, 120)
                     bed_rows.append((hospital_id, dept_id, total, random.randint(0, total)))
@@ -180,13 +188,16 @@ def main() -> int:
                     status = "transporting"
                 t = random.choices(["BLS", "ALS", "ICU"], weights=[60, 30, 10])[0]
                 ambulance_rows.append((
-                    f"KA-01-AB-{a:04d}", amb_types[t], zone_ids[z], status,
-                    wkt_point(lon, lat), now - timedelta(minutes=random.randint(0, 90)),
+                    f"GA-01-AB-{a:04d}", amb_types[t], zone_ids[z], status,
+                    wkt_point(lon, lat),
+                    now - timedelta(seconds=random.randint(0, 50)),
+                    round(random.uniform(4.0, 25.0), 1), "gps",
                 ))
             cur.executemany(
                 """INSERT INTO ambulance
-                   (reg_no, ambulance_type_id, home_zone_id, status, last_location, last_ping_at)
-                   VALUES (%s, %s, %s, %s, %s::geography, %s)""",
+                   (reg_no, ambulance_type_id, home_zone_id, status, last_location,
+                    last_ping_at, location_accuracy_m, location_source)
+                   VALUES (%s, %s, %s, %s, %s::geography, %s, %s, %s)""",
                 ambulance_rows,
             )
             ambulance_ids = list(range(1, counts["ambulances"] + 1))
@@ -194,7 +205,7 @@ def main() -> int:
             # ---- Users ------------------------------------------------------
             print("seeding users ...")
             user_rows = [("System Admin", "admin@smartrescue.local", None, "admin", True, None, None)]
-            for i in range(1, 5):
+            for i in range(1, 2):
                 user_rows.append((f"Dispatcher {i}", f"dispatcher{i}@smartrescue.local", None,
                                   "dispatcher", True, None, None))
             for aid in range(1, min(counts["crew_ambulances"], counts["ambulances"]) + 1):
@@ -210,7 +221,7 @@ def main() -> int:
                 [(n, e, p, r, password_hash, active, hid, aid)
                  for n, e, p, r, active, hid, aid in user_rows],
             )
-            dispatcher_ids = list(range(2, 6))
+            dispatcher_ids = [2]
 
             # ---- Incidents --------------------------------------------------
             print(f"seeding {counts['historical_incidents']:,} historical incidents ...")
@@ -252,15 +263,20 @@ def main() -> int:
             historical_end = counts["historical_incidents"]
 
             reported_rows = []
-            for _ in range(counts["reported_incidents"]):
+            reported_tokens: list[tuple[int, str]] = []
+            for i in range(counts["reported_incidents"]):
                 reported_at = now - timedelta(minutes=random.randint(1, 120))
                 reported_rows.append(make_incident(reported_at, "reported"))
+                reported_tokens.append((historical_end + i + 1, secrets.token_hex(24)))
             cur.executemany(
                 """INSERT INTO incident
-                   (incident_id, reported_at, location, zone_id, incident_type_id, severity, status, reported_by)
-                   OVERRIDING SYSTEM VALUE VALUES (%s, %s, %s::geography, %s, %s, %s, %s, %s)""",
+                   (incident_id, reported_at, location, zone_id, incident_type_id, severity,
+                    status, reported_by, tracking_token)
+                   OVERRIDING SYSTEM VALUE
+                   VALUES (%s, %s, %s::geography, %s, %s, %s, %s, %s, %s)""",
                 [(historical_end + i + 1, r[0], r[1], r[2], r[3], r[4], r[5],
-                  random.choice(dispatcher_ids)) for i, r in enumerate(reported_rows)],
+                  random.choice(dispatcher_ids), reported_tokens[i][1])
+                 for i, r in enumerate(reported_rows)],
             )
             active_start = historical_end + counts["reported_incidents"] + 1
 
@@ -270,19 +286,28 @@ def main() -> int:
                 ("dispatched", "dispatched", 1, hospital_ids[0]),
                 ("in_progress", "on_scene", 2, hospital_ids[1]),
                 ("in_progress", "arrived", 3, hospital_ids[2]),
-            ]
+            ][:counts["active_incidents"]]
             active_assignments = []
+            active_tokens: list[tuple[int, str]] = []
             for j, (incident_status, assignment_status, ambulance_id, hospital_id) in enumerate(active_specs):
                 incident_id = active_start + j
                 reported_at = now - timedelta(minutes=25 - j * 5)
                 lon, lat, z = random_point()
+                # En-route demo vehicle starts a few km from the scene.
+                start_lon = clamp(lon + random.uniform(-0.025, 0.025),
+                                  area["min_lon"], area["max_lon"])
+                start_lat = clamp(lat + random.uniform(-0.020, 0.020),
+                                  area["min_lat"], area["max_lat"])
+                token = secrets.token_hex(24)
+                active_tokens.append((incident_id, token))
                 cur.execute(
                     """INSERT INTO incident
                        (incident_id, reported_at, location, zone_id, incident_type_id,
-                        severity, status, reported_by)
-                       OVERRIDING SYSTEM VALUE VALUES (%s, %s, %s::geography, %s, %s, %s, %s, %s)""",
+                        severity, status, reported_by, tracking_token)
+                       OVERRIDING SYSTEM VALUE
+                       VALUES (%s, %s, %s::geography, %s, %s, %s, %s, %s, %s)""",
                     (incident_id, reported_at, wkt_point(lon, lat), zone_ids[z],
-                     cardiac_type, 4, incident_status, dispatcher_ids[0]),
+                     cardiac_type, 4, incident_status, dispatcher_ids[0], token),
                 )
                 dispatched_at = reported_at + timedelta(minutes=4)
                 on_scene_at = dispatched_at + timedelta(minutes=8) if j >= 1 else None
@@ -301,6 +326,42 @@ def main() -> int:
                 active_assignments.append((aid, incident_id, ambulance_id, hospital_id,
                                            dispatched_at, on_scene_at, transporting_at, arrived_at,
                                            assignment_status))
+
+                # Snapshot the planned road time and route for this assignment.
+                cur.execute(
+                    """UPDATE assignment a
+                       SET road_distance_m = r.distance_m,
+                           dispatch_eta_seconds = ROUND(r.travel_time_s)::INTEGER,
+                           dispatch_route_geom = r.route_geom,
+                           hospital_road_distance_m = hr.distance_m,
+                           hospital_eta_seconds = ROUND(hr.travel_time_s)::INTEGER,
+                           hospital_prepared_at = CASE WHEN %s THEN now() ELSE NULL END
+                       FROM incident i, hospital h,
+                            LATERAL fn_road_route(
+                                ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography, i.location) r,
+                            LATERAL fn_road_route(i.location, h.location) hr
+                       WHERE a.assignment_id = %s
+                         AND i.incident_id = a.incident_id
+                         AND h.hospital_id = a.hospital_id""",
+                    (assignment_status == "arrived", start_lon, start_lat, aid),
+                )
+
+                # Put the live marker where the scenario says the crew is.
+                if j == 1:
+                    live_lon, live_lat = lon, lat
+                elif j == 2:
+                    live_lon, live_lat = hospital_locations[hospital_id]
+                else:
+                    live_lon, live_lat = start_lon, start_lat
+                cur.execute(
+                    """UPDATE ambulance
+                       SET last_location = ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography,
+                           last_ping_at = now(), location_source = 'gps',
+                           location_accuracy_m = 8.0
+                       WHERE ambulance_id = %s""",
+                    (live_lon, live_lat, ambulance_id),
+                )
+
                 cur.execute(
                     """INSERT INTO bed_reservation (assignment_id, hospital_id, dept_id, status, reserved_at)
                        VALUES (%s, %s, %s, 'reserved', %s)""",
@@ -415,6 +476,17 @@ def main() -> int:
             cur.execute("ALTER TABLE ambulance ENABLE TRIGGER trg_log_ambulance")
             cur.execute("ALTER TABLE assignment ENABLE TRIGGER trg_log_assignment")
             cur.execute("ALTER TABLE status_log ENABLE TRIGGER trg_validate_log_entity")
+
+            # Seeding 50k incidents can take longer than the 60 s freshness window,
+            # so stamp operational ambulances once more at the end.
+            cur.execute(
+                """UPDATE ambulance
+                   SET last_ping_at = now(),
+                       location_source = COALESCE(location_source, 'gps'),
+                       location_accuracy_m = COALESCE(location_accuracy_m, 10.0)
+                   WHERE status IN ('available','dispatched','on_scene','transporting')"""
+            )
+
             for table in ("incident", "assignment", "status_log", "ambulance", "bed_reservation"):
                 cur.execute(f"ANALYZE {table}")
             cur.execute("SELECT COUNT(*) FROM incident")
@@ -430,6 +502,9 @@ def main() -> int:
     print(f"Seed complete: {incidents:,} incidents, {ambulances} ambulances, "
           f"{hospitals} hospitals, {status_logs:,} audit rows.")
     print(f"Demo password for all seeded accounts: {cfg['credentials']['default_password']}")
+    print("Demo public tracking links:")
+    for incident_id, token in (active_tokens + reported_tokens[:2]):
+        print(f"  incident #{incident_id}: /track/{token}")
     return 0
 
 

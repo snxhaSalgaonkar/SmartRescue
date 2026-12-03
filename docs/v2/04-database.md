@@ -88,12 +88,12 @@ CREATE TABLE routing_graph_meta (
 );
 ```
 
-The actual graph lives in tables created by `osm2pgrouting` (`ways`, `ways_vertices_pgr`). Migration `012` does **not** invent the graph; it records that an import is required and can validate presence:
+Migration `012` creates the compatible `ways` and `ways_vertices_pgr` tables so both the local synthetic graph generator and `osm2pgrouting` can populate them. The migration does not load road data; dispatch uses degraded mode until the graph is populated:
 
 ```sql
 DO $$
 BEGIN
-    IF to_regclass('public.ways_vertices_pgr') IS NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM ways_vertices_pgr) THEN
         RAISE NOTICE 'Road graph not imported yet; dispatch will run in degraded mode until it is.';
     END IF;
 END $$;

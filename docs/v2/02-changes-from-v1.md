@@ -2,7 +2,7 @@
 
 > Part of the [Version 2 documentation set](README.md). This is the definitive V1 → V2 change list. If a behaviour is not listed here, V1 behaviour is retained.
 
-Status: **design specification, not implemented**. IDs are stable for review and traceability.
+Status: **V2 implementation in progress**. IDs are stable for review and traceability; this table defines intended behaviour, not a claim that every item is complete.
 
 ---
 

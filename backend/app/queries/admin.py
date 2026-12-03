@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 from .. import db
 from ..errors import ApiError
@@ -89,15 +90,25 @@ def ambulances() -> list[dict]:
 
 
 def create_ambulance(payload) -> dict:
+    has_location = payload.lon is not None and payload.lat is not None
     location = (
-        f"SRID=4326;POINT({payload.lon} {payload.lat})"
-        if payload.lon is not None and payload.lat is not None else None
+        f"SRID=4326;POINT({payload.lon} {payload.lat})" if has_location else None
     )
+    # A new available ambulance must be dispatchable immediately: a location
+    # without a fresh ping would be filtered out by the 60 s freshness rule.
     return db.execute_returning(
-        """INSERT INTO ambulance (reg_no, ambulance_type_id, home_zone_id, status, last_location)
-           VALUES (%s, %s, %s, %s, %s::geography)
+        """INSERT INTO ambulance
+              (reg_no, ambulance_type_id, home_zone_id, status, last_location,
+               last_ping_at, location_source, location_accuracy_m)
+           VALUES (%s, %s, %s, %s, %s::geography, %s, %s, %s)
            RETURNING ambulance_id, reg_no, status""",
-        (payload.reg_no, payload.ambulance_type_id, payload.home_zone_id, payload.status, location),
+        (
+            payload.reg_no, payload.ambulance_type_id, payload.home_zone_id, payload.status,
+            location,
+            datetime.now(timezone.utc) if has_location else None,
+            "manual" if has_location else None,
+            25.0 if has_location else None,
+        ),
     )
 
 

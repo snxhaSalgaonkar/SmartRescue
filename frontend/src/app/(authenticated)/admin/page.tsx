@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import useSWR from 'swr';
-import type { AdminAmbulance, AdminHospital, AdminUser, IncidentType, Zone } from '@/types';
+import type { AdminAmbulance, AdminHospital, AdminUser, IncidentType, RoutingHealth, Zone } from '@/types';
+import { Card } from '@/components/ui/Card';
 import { DataBoundary } from '@/components/ui/DataBoundary';
 import { StatCard } from '@/components/ui/StatCard';
 import { Button } from '@/components/ui/Button';
@@ -23,6 +24,7 @@ export default function AdminPage() {
   const hospitals = useSWR<AdminHospital[]>('/api/admin/hospitals');
   const zones = useSWR<Zone[]>('/api/admin/zones');
   const types = useSWR<IncidentType[]>('/api/admin/incident-types');
+  const routing = useSWR<RoutingHealth>('/api/routing/health', { refreshInterval: 30000 });
 
   const queries = [users, ambulances, hospitals, zones, types];
   const isLoading = queries.some((query) => query.isLoading);
@@ -64,6 +66,16 @@ export default function AdminPage() {
           <StatCard label="Zones" value={zones.data?.length ?? 0} hint={`${types.data?.length ?? 0} incident types`} href="/admin/zones" />
         </div>
       </DataBoundary>
+
+      <Card title="Road routing health" description="Routing graph status refreshes every 30 seconds.">
+        {routing.error ? <p role="alert" className="text-sm text-danger">Routing health is unavailable.</p> : routing.isLoading ? <p className="text-sm text-muted">Checking routing graph…</p> : routing.data && <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <p>Routing: <strong>{routing.data.routing_enabled ? 'Enabled' : 'Disabled'}</strong></p>
+          <p>Graph: <strong className={routing.data.graph_loaded ? 'text-emerald-700' : 'text-amber-700'}>{routing.data.graph_loaded ? 'Loaded' : 'Missing'}</strong></p>
+          <p>Edges / vertices: <strong>{routing.data.edge_count ?? '—'} / {routing.data.vertex_count ?? '—'}</strong></p>
+          <p>Imported: <strong>{routing.data.imported_at ? new Date(routing.data.imported_at).toLocaleString() : 'Unknown'}</strong></p>
+          {routing.data.degraded && <p className="font-semibold text-amber-700 sm:col-span-2 lg:col-span-4">Dispatch and ETA may use degraded straight-line fallback.</p>}
+        </div>}
+      </Card>
 
       <section className="rounded-card border border-slate-200 bg-surface p-5 shadow-sm">
         <h3 className="text-base font-semibold text-ink">Manage SmartRescue</h3>

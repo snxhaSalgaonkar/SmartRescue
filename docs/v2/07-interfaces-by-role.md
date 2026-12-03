@@ -1,6 +1,6 @@
 # 07 — Interfaces by Role
 
-> Part of the [Version 2 documentation set](README.md). Target V2 UI; not implemented.
+> Part of the [Version 2 documentation set](README.md). V2 UI requirements; implementation is in progress.
 
 V2 keeps **one distinct interface per role** and makes the crew interface **mobile-first**. The API remains the security boundary; interfaces are conveniences.
 

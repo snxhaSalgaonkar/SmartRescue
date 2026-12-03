@@ -34,6 +34,23 @@ export interface GeoJsonGeometry {
   [key: string]: unknown;
 }
 
+export interface GeoJsonLineString extends GeoJsonGeometry {
+  type: 'LineString';
+  coordinates: number[][];
+}
+
+export type RankSource = 'road' | 'fallback';
+export type LocationSource = 'gps' | 'manual';
+export type RouteTarget = 'scene' | 'hospital';
+
+/** Response from PATCH /api/crew/ambulance/location. */
+export interface AmbulanceLocation {
+  ambulance_id: number;
+  last_ping_at: string;
+  location_source: LocationSource | string;
+  location_accuracy_m: number | null;
+}
+
 export interface IncidentType {
   incident_type_id: number;
   name: string;
@@ -87,6 +104,7 @@ export interface Incident {
   on_scene_at?: string | null;
   transporting_at?: string | null;
   arrived_at?: string | null;
+  hospital_prepared_at?: string | null;
   released_at?: string | null;
   hospital_id?: number | null;
   hospital_name?: string | null;
@@ -103,6 +121,16 @@ export interface AmbulanceCandidate {
   home_zone_id: number;
   zone_depth: number;
   distance_m: number;
+  travel_time_s?: number | null;
+  road_distance_m?: number | null;
+  last_ping_at?: string | null;
+  accuracy_m?: number | null;
+  route?: GeoJsonGeometry | null;
+}
+
+export interface AmbulanceCandidatesResponse {
+  rank_source: RankSource;
+  candidates: AmbulanceCandidate[];
 }
 
 export interface HospitalRecommendation {
@@ -113,6 +141,13 @@ export interface HospitalRecommendation {
   total_beds: number;
   distance_m: number;
   score: number;
+  travel_time_s?: number | null;
+  road_distance_m?: number | null;
+}
+
+export interface HospitalRecommendationsResponse {
+  rank_source: RankSource;
+  recommendations: HospitalRecommendation[];
 }
 
 export interface DispatchResult {
@@ -122,11 +157,16 @@ export interface DispatchResult {
   reg_no: string;
   ambulance_type: string;
   distance_m: number;
+  travel_time_s?: number | null;
+  road_distance_m?: number | null;
+  rank_source?: RankSource | null;
   hospital_id: number;
   hospital_name: string;
   dept_id: number;
   available_beds: number;
   hospital_distance_m: number;
+  hospital_travel_time_s?: number | null;
+  hospital_road_distance_m?: number | null;
   status: AssignmentStatus;
 }
 
@@ -208,6 +248,41 @@ export interface CrewAssignment {
   ambulance_status: AmbulanceStatus;
   ambulance_lon: number | null;
   ambulance_lat: number | null;
+  /** V2 dispatch road figures (ambulance → scene). */
+  road_distance_m?: number | null;
+  dispatch_eta_seconds?: number | null;
+  /** V2 hospital road figures (incident → hospital). */
+  hospital_road_distance_m?: number | null;
+  hospital_eta_seconds?: number | null;
+  hospital_prepared_at?: string | null;
+  /** Ambulance position freshness/accuracy, when returned by the API. */
+  ambulance_last_ping_at?: string | null;
+  last_ping_at?: string | null;
+  ambulance_accuracy_m?: number | null;
+  location_accuracy_m?: number | null;
+  accuracy_m?: number | null;
+  location_source?: LocationSource | string | null;
+}
+
+/** Route for the crew's current leg; 204 / no active route returns null. */
+export interface CrewRoute {
+  assignment_id: number;
+  target: RouteTarget;
+  eta_seconds: number;
+  road_distance_m: number;
+  rank_source: RankSource;
+  route: GeoJsonGeometry | null;
+  as_of: string;
+  degraded?: boolean;
+}
+
+/** Response from GET /api/routing/route (dispatcher/crew only). */
+export interface RoutePreview {
+  eta_seconds: number;
+  road_distance_m: number;
+  rank_source: RankSource;
+  route: GeoJsonGeometry | null;
+  degraded?: boolean;
 }
 
 export interface CrewHistoryRow {
@@ -247,6 +322,40 @@ export interface IncomingAssignment {
   ambulance_reg: string;
   ambulance_type: string;
   crew_name: string | null;
+  /** V2 live routing / readiness fields. */
+  eta_seconds?: number | null;
+  road_distance_m?: number | null;
+  hospital_prepared_at?: string | null;
+  degraded?: boolean;
+}
+
+/** GET /api/incidents/:id/tracking-link — dispatcher/admin only. */
+export interface TrackingLink {
+  incident_id: number;
+  url: string;
+  token: string;
+  expires_at: string | null;
+}
+
+/** GET /api/public/track/:token — minimal reporter projection, no PII. */
+export interface PublicTracking {
+  incident_status: IncidentStatus;
+  ambulance_status: AmbulanceStatus | null;
+  target: RouteTarget | null;
+  eta_seconds: number | null;
+  eta_text: string | null;
+  last_update: string;
+  degraded: boolean;
+}
+
+/** GET /api/routing/health — admin only. */
+export interface RoutingHealth {
+  routing_enabled: boolean;
+  graph_loaded: boolean;
+  edge_count: number;
+  vertex_count: number;
+  imported_at: string | null;
+  degraded: boolean;
 }
 
 export interface BedReservation {

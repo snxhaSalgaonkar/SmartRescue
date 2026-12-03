@@ -27,6 +27,35 @@ def test_health_and_unauthenticated_access(client):
     assert response.get_json()["error"]["code"] == "UNAUTHORIZED"
 
 
+def test_public_tracking_unknown_token_and_rate_limit(app):
+    app.config["PUBLIC_RATE_LIMIT_PER_MIN"] = 1
+    client = app.test_client()
+    token = "unknown-" + ("x" * 64)
+
+    first = client.get(f"/api/public/track/{token}")
+    assert first.status_code == 404
+    assert first.get_json()["error"]["code"] == "TOKEN_INVALID"
+
+    second = client.get(f"/api/public/track/{token}")
+    assert second.status_code == 429
+    assert second.get_json()["error"]["code"] == "RATE_LIMITED"
+
+
+def test_admin_routing_health(app):
+    admin, headers = login(app, "admin@smartrescue.local")
+    response = admin.get("/api/routing/health", headers=headers)
+    assert response.status_code == 200, response.get_json()
+    data = response.get_json()["data"]
+    for key in (
+        "routing_enabled", "graph_loaded", "edge_count",
+        "vertex_count", "imported_at", "degraded",
+    ):
+        assert key in data
+    assert isinstance(data["routing_enabled"], bool)
+    assert isinstance(data["graph_loaded"], bool)
+    assert isinstance(data["degraded"], bool)
+
+
 def test_role_matrix(app):
     crew, crew_headers = login(app, "crew1@smartrescue.local")
     staff, staff_headers = login(app, "staff1@smartrescue.local")
@@ -137,12 +166,36 @@ def test_full_dispatch_flow(app):
     candidates = dispatcher.get(
         f"/api/incidents/{incident_id}/ambulance-candidates", headers=dispatcher_headers
     ).get_json()["data"]
-    assert candidates and candidates[0]["ambulance_id"] == ambulance_id
+    assert candidates["rank_source"] in ("road", "fallback")
+    assert candidates["candidates"]
+    assert candidates["candidates"][0]["ambulance_id"] == ambulance_id
 
     hospitals = dispatcher.get(
         f"/api/incidents/{incident_id}/hospital-recommendations", headers=dispatcher_headers
     ).get_json()["data"]
-    assert hospitals
+    assert hospitals["rank_source"] in ("road", "fallback")
+    assert hospitals["recommendations"]
+
+    tracking = dispatcher.get(
+        f"/api/incidents/{incident_id}/tracking-link", headers=dispatcher_headers
+    )
+    assert tracking.status_code == 200, tracking.get_json()
+    link = tracking.get_json()["data"]
+    assert link["incident_id"] == incident_id
+    assert len(link["token"]) >= 32
+    assert link["url"].endswith("/track/" + link["token"])
+    assert link["expires_at"] is None
+    public_link = app.test_client().get(f"/api/public/track/{link['token']}")
+    assert public_link.status_code == 200, public_link.get_json()
+    public_data = public_link.get_json()["data"]
+    assert public_data["incident_status"] == "reported"
+    for key in (
+        "incident_status", "ambulance_status", "target", "eta_seconds",
+        "eta_text", "last_update", "degraded",
+    ):
+        assert key in public_data
+    for private_key in ("name", "phone", "lon", "lat", "hospital_name", "crew_name"):
+        assert private_key not in public_data
 
     dispatch_response = dispatcher.post(
         f"/api/incidents/{incident_id}/dispatch", headers=dispatcher_headers
@@ -175,6 +228,14 @@ def test_full_dispatch_flow(app):
     assert current.status_code == 200
     assert current.get_json()["data"]["assignment_id"] == assignment_id
 
+    route = crew_client.get("/api/crew/assignment/route", headers=crew_headers)
+    assert route.status_code == 200, route.get_json()
+    route_data = route.get_json()["data"]
+    assert route_data["assignment_id"] == assignment_id
+    assert route_data["target"] == "scene"
+    assert route_data["rank_source"] in ("road", "fallback")
+    assert "gps_fresh" in route_data
+
     for status in ("on_scene", "transporting", "arrived"):
         response = crew_client.post(
             f"/api/assignments/{assignment_id}/status", headers=crew_headers,
@@ -182,9 +243,27 @@ def test_full_dispatch_flow(app):
         )
         assert response.status_code == 200, response.get_json()
 
+    assert crew_client.get(
+        "/api/crew/assignment/route", headers=crew_headers
+    ).status_code == 204
+
     staff_client, staff_headers = login(app, staff_email, NEW_PASSWORD)
     incoming = staff_client.get("/api/hospital/incoming", headers=staff_headers)
-    assert any(row["assignment_id"] == assignment_id for row in incoming.get_json()["data"])
+    incoming_rows = incoming.get_json()["data"]
+    assert any(row["assignment_id"] == assignment_id for row in incoming_rows)
+    incoming_row = next(row for row in incoming_rows if row["assignment_id"] == assignment_id)
+    for key in (
+        "assignment_id", "incident_id", "ambulance_reg", "status", "eta_seconds",
+        "road_distance_m", "hospital_prepared_at", "degraded",
+    ):
+        assert key in incoming_row
+
+    ready = staff_client.post(
+        f"/api/hospital/incoming/{assignment_id}/ready", headers=staff_headers
+    )
+    assert ready.status_code == 200, ready.get_json()
+    assert ready.get_json()["data"]["assignment_id"] == assignment_id
+    assert ready.get_json()["data"]["hospital_prepared_at"] is not None
 
     confirmed = staff_client.post(
         f"/api/assignments/{assignment_id}/confirm-arrival", headers=staff_headers

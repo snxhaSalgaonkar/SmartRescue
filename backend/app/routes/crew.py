@@ -17,6 +17,17 @@ def current_assignment():
     return ok(queries.current_assignment(user))
 
 
+@bp.get("/crew/assignment/route")
+@role_required("crew")
+def assignment_route():
+    user = current_user()
+    queries.require_ambulance(user)
+    data = queries.assignment_route(user)
+    if data is None:
+        return "", 204
+    return ok(data)
+
+
 @bp.post("/assignments/<int:assignment_id>/status")
 @role_required("crew")
 def update_status(assignment_id: int):

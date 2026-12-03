@@ -17,11 +17,11 @@ name: smartrescue
 
 services:
   # ---------------------------------------------------------------------------
-  # PostgreSQL 16 + PostGIS 3.4. Owner role runs migrations/seed; the app role
-  # (smartrescue_app) is created by migration 010 and used by Flask at runtime.
+  # PostgreSQL 16 + PostGIS 3.5 + pgRouting 3.7. Owner role runs migrations/seed;
+  # the app role (smartrescue_app) is created by migration 010 and used by Flask.
   # ---------------------------------------------------------------------------
   db:
-    image: postgis/postgis:16-3.4
+    image: pgrouting/pgrouting:16-3.5-3.7
     container_name: smartrescue-db
     restart: unless-stopped
     environment:

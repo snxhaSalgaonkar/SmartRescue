@@ -15,6 +15,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Reporter tracking links are public: the token is the whole authorization.
+  if (pathname === '/track' || pathname.startsWith('/track/')) {
+    return NextResponse.next();
+  }
+
   let user: CurrentUser | null = null;
   try {
     const meUrl = new URL('/api/auth/me', request.url).toString();
