@@ -12,6 +12,7 @@ import {
   formatSeconds,
   isPingFresh,
 } from '@/lib/format';
+import { isValidLatLng } from '@/lib/map';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { severityMeta, statusMeta } from '@/lib/statusLabels';
 import type {
@@ -316,27 +317,34 @@ export default function CrewPage() {
   if (assignment) {
     const ambulanceLat = lastFix?.lat ?? assignment.ambulance_lat;
     const ambulanceLon = lastFix?.lon ?? assignment.ambulance_lon;
-    if (ambulanceLat !== null && ambulanceLon !== null) {
+    const ambulancePosition: unknown = [ambulanceLat, ambulanceLon];
+    if (isValidLatLng(ambulancePosition)) {
       mapMarkers.push({
-        position: [ambulanceLat, ambulanceLon],
+        position: ambulancePosition,
         label: `Ambulance ${assignment.reg_no}`,
         color: '#0e7490',
         glyph: 'A',
       });
     }
-    mapMarkers.push({
-      position: [assignment.incident_lat, assignment.incident_lon],
-      label: `Incident #${assignment.incident_id} · ${assignment.incident_type}`,
-      color: severityMeta(assignment.severity).markerColor,
-      glyph: String(assignment.severity),
-    });
-    mapMarkers.push({
-      position: [assignment.hospital_lat, assignment.hospital_lon],
-      label: assignment.hospital_name,
-      color: '#0e7490',
-      glyph: 'H',
-      square: true,
-    });
+    const incidentPosition: unknown = [assignment.incident_lat, assignment.incident_lon];
+    if (isValidLatLng(incidentPosition)) {
+      mapMarkers.push({
+        position: incidentPosition,
+        label: `Incident #${assignment.incident_id} · ${assignment.incident_type}`,
+        color: severityMeta(assignment.severity).markerColor,
+        glyph: String(assignment.severity),
+      });
+    }
+    const hospitalPosition: unknown = [assignment.hospital_lat, assignment.hospital_lon];
+    if (isValidLatLng(hospitalPosition)) {
+      mapMarkers.push({
+        position: hospitalPosition,
+        label: assignment.hospital_name,
+        color: '#0e7490',
+        glyph: 'H',
+        square: true,
+      });
+    }
   }
 
   return (

@@ -5,7 +5,7 @@ import L from 'leaflet';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { severityMeta, statusMeta } from '@/lib/statusLabels';
 import { formatAge, formatTime } from '@/lib/format';
-import { geoJsonLineToLatLngs, type LatLngTuple } from '@/lib/map';
+import { geoJsonLineToLatLngs, isValidLatLng, type LatLngTuple } from '@/lib/map';
 import type { GeoJsonGeometry, MapAmbulance, MapHospital, MapSnapshot } from '@/types';
 
 function makeIcon(color: string, glyph: string, square = false): L.DivIcon {
@@ -135,7 +135,8 @@ export function RouteCanvas({
   center: LatLngTuple;
 }) {
   const line = geoJsonLineToLatLngs(route);
-  const points: LatLngTuple[] = [...line, ...markers.map((marker) => marker.position)];
+  const validMarkers = markers.filter((marker) => isValidLatLng(marker.position));
+  const points: LatLngTuple[] = [...line, ...validMarkers.map((marker) => marker.position)];
 
   return (
     <MapContainer center={center} zoom={12} scrollWheelZoom className="h-full w-full">
@@ -152,7 +153,7 @@ export function RouteCanvas({
         />
       )}
 
-      {markers.map((marker, index) => (
+      {validMarkers.map((marker, index) => (
         <Marker
           key={`${marker.label}-${index}`}
           position={marker.position}

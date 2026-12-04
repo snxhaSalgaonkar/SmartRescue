@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { getMapCenter, type LatLngTuple } from '@/lib/map';
+import { getMapCenter, isValidLatLng, type LatLngTuple } from '@/lib/map';
 import type { GeoJsonGeometry } from '@/types';
 import type { RouteMarker } from '@/components/map/LeafletCanvas';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -31,7 +31,8 @@ export function RouteMap({
   emptyDescription = 'A route will appear here once one is available.',
 }: RouteMapProps) {
   const mapCenter = center ?? getMapCenter();
-  const hasContent = Boolean(route) || markers.length > 0;
+  const validMarkers = markers.filter((marker) => isValidLatLng(marker.position));
+  const hasContent = Boolean(route) || validMarkers.length > 0;
 
   return (
     <div
@@ -39,7 +40,7 @@ export function RouteMap({
       className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
     >
       {hasContent ? (
-        <RouteCanvas route={route} markers={markers} center={mapCenter} />
+        <RouteCanvas route={route} markers={validMarkers} center={mapCenter} />
       ) : (
         <div className="flex h-full items-center justify-center p-4">
           <EmptyState title={emptyTitle} description={emptyDescription} />

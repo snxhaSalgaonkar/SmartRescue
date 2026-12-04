@@ -2,6 +2,20 @@ import type { GeoJsonGeometry } from '@/types';
 
 export type LatLngTuple = [number, number];
 
+/** Runtime guard for coordinates received from API responses or UI state. */
+export function isValidLatLng(value: unknown): value is LatLngTuple {
+  if (!Array.isArray(value) || value.length !== 2) return false;
+  const [lat, lon] = value;
+  return typeof lat === 'number'
+    && Number.isFinite(lat)
+    && lat >= -90
+    && lat <= 90
+    && typeof lon === 'number'
+    && Number.isFinite(lon)
+    && lon >= -180
+    && lon <= 180;
+}
+
 /** Default centre is Goa; override with NEXT_PUBLIC_MAP_CENTER=lat,lon. */
 export function getMapCenter(): LatLngTuple {
   const raw = process.env.NEXT_PUBLIC_MAP_CENTER;
