@@ -92,6 +92,43 @@ def test_admin_analytics_and_master_lists(app):
         assert isinstance(response.get_json()["data"], list), path
 
 
+def test_incident_detail_read_sections(app):
+    dispatcher, headers = login(app, "dispatcher1@smartrescue.local")
+    active = dispatcher.get("/api/incidents?status=active", headers=headers)
+    assert active.status_code == 200, active.get_json()
+    assert active.get_json()["data"]
+    incident_id = active.get_json()["data"][0]["incident_id"]
+
+    paths = (
+        f"/api/incidents/{incident_id}",
+        f"/api/incidents/{incident_id}/ambulance-candidates",
+        f"/api/incidents/{incident_id}/hospital-recommendations",
+        f"/api/incidents/{incident_id}/timeline",
+    )
+    for path in paths:
+        response = dispatcher.get(path, headers=headers)
+        assert response.status_code == 200, (path, response.get_json())
+
+
+def test_map_snapshot_contains_full_fleet(app):
+    admin, headers = login(app, "admin@smartrescue.local")
+    fleet = admin.get("/api/admin/ambulances", headers=headers)
+    snapshot = admin.get("/api/map/snapshot", headers=headers)
+    assert fleet.status_code == 200, fleet.get_json()
+    assert snapshot.status_code == 200, snapshot.get_json()
+    map_rows = snapshot.get_json()["data"]["ambulances"]
+    fleet_rows = fleet.get_json()["data"]
+    assert len(map_rows) == len(fleet_rows)
+    sources = {row["position_source"] for row in map_rows}
+    assert sources <= {"gps", "manual", "stale", "home_zone"}
+    map_by_id = {row["ambulance_id"]: row for row in map_rows}
+    for ambulance in fleet_rows:
+        marker = map_by_id[ambulance["ambulance_id"]]
+        if marker["position_source"] in {"gps", "manual", "stale"}:
+            assert marker["lon"] == pytest.approx(ambulance["lon"])
+            assert marker["lat"] == pytest.approx(ambulance["lat"])
+
+
 def test_admin_can_patch_password_hash(app):
     admin, admin_headers = login(app, "admin@smartrescue.local")
     suffix = uuid.uuid4().hex[:10]

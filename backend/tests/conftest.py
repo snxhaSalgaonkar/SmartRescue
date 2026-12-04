@@ -29,7 +29,8 @@ from app import create_app  # noqa: E402
 def app():
     application = create_app()
     application.config.update(TESTING=True)
-    return application
+    yield application
+    application.extensions["db_pool"].close()
 
 
 @pytest.fixture

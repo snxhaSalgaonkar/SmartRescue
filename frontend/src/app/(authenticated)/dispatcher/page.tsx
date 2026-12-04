@@ -36,20 +36,30 @@ export default function DispatcherPage() {
   const { data, error, isLoading, mutate } = useSWR<Incident[]>('/api/incidents?status=active', {
     refreshInterval: 10000,
   });
+  const waitingCount = data?.filter((incident) => incident.status === 'reported').length ?? 0;
+  const activeCount = data?.length ?? 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5 lg:space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-ink">Active incidents</h2>
-          <p className="mt-1 text-sm text-muted">Monitor the live map and respond to new reports.</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Operations overview</p>
+          <h2 className="text-2xl font-bold tracking-tight text-ink">Dispatch center</h2>
+          <p className="mt-1 text-sm text-muted">Monitor the response and act on new reports.</p>
         </div>
-        <Link href="/dispatcher/incidents/new">
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 sm:flex">
+            <span className="text-xs text-muted">Active <strong className="ml-1 text-ink">{activeCount}</strong></span>
+            <span className="h-4 border-l border-slate-200" />
+            <span className="text-xs text-muted">Needs dispatch <strong className="ml-1 text-amber-700">{waitingCount}</strong></span>
+          </div>
+          <Link href="/dispatcher/incidents/new">
           <Button>Register incident</Button>
-        </Link>
+          </Link>
+        </div>
       </div>
 
-      <LiveMap />
+      <LiveMap height={430} />
 
       <Card
         title="Incident queue"

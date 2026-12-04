@@ -125,6 +125,7 @@ export interface AmbulanceCandidate {
   road_distance_m?: number | null;
   last_ping_at?: string | null;
   accuracy_m?: number | null;
+  position_source?: 'gps' | 'manual' | 'stale' | 'home_zone';
   route?: GeoJsonGeometry | null;
 }
 
@@ -207,6 +208,7 @@ export interface MapAmbulance {
   lon: number;
   zone: string;
   last_ping_at: string | null;
+  position_source?: 'gps' | 'manual' | 'stale' | 'home_zone';
 }
 
 export interface MapHospital {

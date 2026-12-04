@@ -12,6 +12,7 @@ the triggers are re-enabled.
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import random
 import secrets
@@ -133,11 +134,26 @@ def main() -> int:
                           if x1 <= lon <= x2 and y1 <= lat <= y2), 0)
                 return lon, lat, z
 
+            def ponda_point():
+                # Keep the dedicated Ponda fleet within 20 km and inside a zone.
+                radius_m = math.sqrt(random.random()) * 8000
+                angle = random.uniform(0, math.tau)
+                lat = 15.3991 + (radius_m * math.sin(angle)) / 111_320
+                lon = 74.0124 + (radius_m * math.cos(angle)) / (111_320 * math.cos(math.radians(15.3991)))
+                z = next((i for i, (x1, y1, x2, y2) in enumerate(zone_boxes)
+                          if x1 <= lon <= x2 and y1 <= lat <= y2), None)
+                if z is None:
+                    raise ValueError("Generated Ponda ambulance position is outside the service zones")
+                return lon, lat, z
+
             # ---- Hospitals and bed counts ----------------------------------
             print("seeding hospitals ...")
             hospital_ids = []
             hospital_locations = {}
-            town_names = ["Mapusa", "Panaji", "Ponda", "Vasco da Gama", "Margao"]
+            town_names = [
+                "Mapusa", "Panaji", "Ponda", "Vasco da Gama", "Margao",
+                "Verna", "Loutolim", "Nuvem", "Mardol", "Madkai", "Ponda East",
+            ]
             for h in range(counts["hospitals"]):
                 lon, lat = area["town_centers"][h]
                 cur.execute(
@@ -149,12 +165,11 @@ def main() -> int:
                 hospital_locations[hospital_id] = (lon, lat)
             bed_rows = []
             for h, hospital_id in enumerate(hospital_ids, start=1):
-                # Limit the demo matrix to two departments per hospital, keeping
-                # every table at ten rows or fewer while covering the dispatch demo.
-                chosen = {depts["Cardiology"], depts["Trauma"]}
-                for dept_id in sorted(chosen):
+                # Every department is present at every hospital. Every bed
+                # pool starts with at least one free synthetic bed.
+                for dept_id in sorted(dept_ids):
                     total = random.randint(20, 120)
-                    bed_rows.append((hospital_id, dept_id, total, random.randint(0, total)))
+                    bed_rows.append((hospital_id, dept_id, total, random.randint(1, total)))
             cur.executemany(
                 """INSERT INTO hospital_department (hospital_id, dept_id, total_beds, available_beds)
                    VALUES (%s, %s, %s, %s)""",
@@ -167,14 +182,18 @@ def main() -> int:
             # ---- Ambulances -------------------------------------------------
             print("seeding ambulances ...")
             ambulance_rows = []
+            ponda_start = counts["ambulances"] - counts.get("ponda_ambulances", 0) + 1
             for a in range(1, counts["ambulances"] + 1):
-                lon, lat, z = random_point()
+                is_pond = a >= ponda_start
+                lon, lat, z = ponda_point() if is_pond else random_point()
                 roll = random.random()
-                if a == 1:
+                if is_pond:
+                    status = "available"
+                elif a == 1 and counts["active_incidents"] >= 1:
                     status = "dispatched"
-                elif a == 2:
+                elif a == 2 and counts["active_incidents"] >= 2:
                     status = "on_scene"
-                elif a == 3:
+                elif a == 3 and counts["active_incidents"] >= 3:
                     status = "transporting"
                 elif roll < counts["available_fraction"]:
                     status = "available"
@@ -186,7 +205,13 @@ def main() -> int:
                     status = "on_scene"
                 else:
                     status = "transporting"
-                t = random.choices(["BLS", "ALS", "ICU"], weights=[60, 30, 10])[0]
+                if a >= 23:
+                    t = ["BLS", "ALS", "ICU"][(a - 23) % 3]
+                else:
+                    t = (
+                        "ICU" if a in (15, 18, 21)
+                        else random.choices(["BLS", "ALS", "ICU"], weights=[60, 30, 10])[0]
+                    )
                 ambulance_rows.append((
                     f"GA-01-AB-{a:04d}", amb_types[t], zone_ids[z], status,
                     wkt_point(lon, lat),

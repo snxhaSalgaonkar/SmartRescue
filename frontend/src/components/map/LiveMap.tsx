@@ -25,16 +25,16 @@ export function LiveMap({ height = 480 }: { height?: number }) {
   return (
     <Card
       title="Live map"
-      description="Incidents, ambulances and hospitals · refreshes every 5 seconds"
+      description="Incidents, ambulances and hospitals"
       actions={
         data ? (
-          <span className="text-xs text-muted">Server time {formatTime(data.server_time)}</span>
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />Live · {formatTime(data.server_time)}</span>
         ) : null
       }
       bodyClassName="p-0"
     >
-      <div className="border-b border-slate-100 px-5 py-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+      <div className="border-b border-slate-100 px-5 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
           {data ? (
             <>
               <span><strong className="text-ink">{data.incidents.length}</strong> active incidents</span>

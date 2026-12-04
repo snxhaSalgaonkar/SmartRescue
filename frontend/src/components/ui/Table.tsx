@@ -21,15 +21,15 @@ export interface TableProps<T> {
 export function Table<T>({ columns, rows, rowKey, caption, empty, compact = false }: TableProps<T>) {
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
-          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-muted">
+            <tr className="border-b border-slate-200 bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-muted">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className={cn('whitespace-nowrap px-3 py-2 font-semibold', column.headerClassName, compact && 'py-1.5')}
+                className={cn('whitespace-nowrap px-3.5 py-3 font-semibold', column.headerClassName, compact && 'py-1.5')}
               >
                 {column.header}
               </th>
@@ -45,9 +45,9 @@ export function Table<T>({ columns, rows, rowKey, caption, empty, compact = fals
             </tr>
           ) : (
             rows.map((row, index) => (
-              <tr key={rowKey(row)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
+              <tr key={rowKey(row)} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-emerald-50/40">
                 {columns.map((column) => (
-                  <td key={column.key} className={cn('px-3 py-3 align-middle', column.className, compact && 'py-2')}>
+                  <td key={column.key} className={cn('px-3.5 py-3.5 align-middle', column.className, compact && 'py-2')}>
                     {column.render(row, index)}
                   </td>
                 ))}

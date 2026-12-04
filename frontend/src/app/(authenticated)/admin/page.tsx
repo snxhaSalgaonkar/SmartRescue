@@ -38,8 +38,9 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-ink">Administration overview</h2>
-        <p className="mt-1 text-sm text-muted">Master data, system usage and operational audit at a glance.</p>
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">System overview</p>
+        <h2 className="text-2xl font-bold tracking-tight text-ink">Administration</h2>
+        <p className="mt-1 text-sm text-muted">Manage your response network.</p>
       </div>
 
       <DataBoundary
@@ -67,7 +68,7 @@ export default function AdminPage() {
         </div>
       </DataBoundary>
 
-      <Card title="Road routing health" description="Routing graph status refreshes every 30 seconds.">
+      <Card title="Routing status" description="Road network availability">
         {routing.error ? <p role="alert" className="text-sm text-danger">Routing health is unavailable.</p> : routing.isLoading ? <p className="text-sm text-muted">Checking routing graph…</p> : routing.data && <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <p>Routing: <strong>{routing.data.routing_enabled ? 'Enabled' : 'Disabled'}</strong></p>
           <p>Graph: <strong className={routing.data.graph_loaded ? 'text-emerald-700' : 'text-amber-700'}>{routing.data.graph_loaded ? 'Loaded' : 'Missing'}</strong></p>
@@ -77,8 +78,8 @@ export default function AdminPage() {
         </div>}
       </Card>
 
-      <section className="rounded-card border border-slate-200 bg-surface p-5 shadow-sm">
-        <h3 className="text-base font-semibold text-ink">Manage SmartRescue</h3>
+      <section className="rounded-card border border-slate-200/80 bg-surface p-5 shadow-[0_8px_28px_-20px_rgba(23,57,64,0.28)]">
+        <h3 className="text-base font-semibold text-ink">Manage workspace</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {LINKS.map(([href, label]) => (
             <Link key={href} href={href}>

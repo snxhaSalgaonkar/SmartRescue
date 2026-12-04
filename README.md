@@ -250,7 +250,7 @@ All variables are defined in [.env.example](.env.example); copy it to `.env` and
 | `LOG_LEVEL` | backend | `INFO` |
 | `DB_POOL_MIN` / `DB_POOL_MAX` | backend | Psycopg connection-pool bounds (`1` / `10`) |
 | `BACKEND_URL` | frontend rewrite | `http://localhost:5000` locally; `http://backend:5000` in Compose |
-| `NEXT_PUBLIC_MAP_CENTER` | frontend | Map centre as `lat,lon` (default `12.9716,77.5946`) |
+| `NEXT_PUBLIC_MAP_CENTER` | frontend | Map centre as `lat,lon` (default `15.4,74.0`, Goa) |
 | `UTM_SRID` | seed, analytics | Metric SRID for hotspot distances in metres (`32643` for the default area) |
 | `RUN_MIGRATIONS` | Compose backend | Set `true` to apply migrations automatically when the backend container starts (default `false`) |
 
@@ -284,7 +284,7 @@ python database/seed/generate_seed.py --config database/seed/seed_config.yaml
 
 With Compose, replace `psql "$OWNER_DATABASE_URL"` by `docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"`. `DROP SCHEMA public CASCADE` also drops the PostGIS extension; migration `001_extensions.sql` recreates it.
 
-Seed row counts come from [database/seed/seed_config.yaml](database/seed/seed_config.yaml): 12 zones, 30 hospitals, 500 ambulances, 50,000 historical incidents, 20 reported and 3 active demo incidents, ~60 crew accounts.
+The current synthetic demo seed configures 4 zones, 11 hospitals, 15 departments at every hospital, 54 ambulances (including 20 available units based within 8 km of Ponda), 4 reported incidents, and 1 active demo incident. To add this expanded fleet and hospital capacity to an existing database without deleting incident data, preview and run `python scripts/expand_demo.py --dry-run` then `python scripts/expand_demo.py`. `database/seed/generate_seed.py` uses the same expanded configuration when intentionally rebuilding a development database.
 
 ---
 

@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { severityMeta, statusMeta } from '@/lib/statusLabels';
-import { formatAge, formatTime, isPingFresh } from '@/lib/format';
+import { formatAge, formatTime } from '@/lib/format';
 import { geoJsonLineToLatLngs, type LatLngTuple } from '@/lib/map';
-import type { GeoJsonGeometry, MapSnapshot } from '@/types';
+import type { GeoJsonGeometry, MapAmbulance, MapHospital, MapSnapshot } from '@/types';
 
 function makeIcon(color: string, glyph: string, square = false): L.DivIcon {
   return L.divIcon({
@@ -86,7 +86,11 @@ export function LeafletCanvas({
             <br />
             {statusMeta(ambulance.status, 'ambulance').label} · {ambulance.zone}
             <br />
-            {isPingFresh(ambulance.last_ping_at) ? 'Fresh' : 'Stale · excluded from dispatch'} ({formatAge(ambulance.last_ping_at)}) · {formatTime(ambulance.last_ping_at)}
+            {ambulance.position_source === 'home_zone'
+              ? 'Approximate home-zone position'
+              : ambulance.position_source === 'stale'
+                ? `Last known GPS position · stale ${formatAge(ambulance.last_ping_at)}`
+                : `${ambulance.position_source === 'manual' ? 'Manual' : 'GPS'} · ${formatAge(ambulance.last_ping_at)}`} · {formatTime(ambulance.last_ping_at)}
           </Popup>
         </Marker>
       ))}
@@ -172,7 +176,7 @@ function ClickHandler({ onPick }: { onPick: (position: LatLngTuple) => void }) {
 function Recenter({ position }: { position: LatLngTuple | null }) {
   const map = useMap();
   useEffect(() => {
-    if (position) map.setView(position, Math.max(map.getZoom(), 13));
+    if (position) map.setView(position, map.getZoom());
   }, [map, position?.[0], position?.[1]]);
   return null;
 }
@@ -180,20 +184,62 @@ function Recenter({ position }: { position: LatLngTuple | null }) {
 export function LocationCanvas({
   position,
   center,
+  ambulances = [],
+  hospitals = [],
   onPick,
 }: {
   position: LatLngTuple | null;
   center: LatLngTuple;
+  ambulances?: MapAmbulance[];
+  hospitals?: MapHospital[];
   onPick: (position: LatLngTuple) => void;
 }) {
+  const points: LatLngTuple[] = [
+    ...ambulances.map((item) => [item.lat, item.lon] as LatLngTuple),
+    ...hospitals.map((item) => [item.lat, item.lon] as LatLngTuple),
+  ];
+
   return (
-    <MapContainer center={position ?? center} zoom={12} scrollWheelZoom className="h-full w-full">
+    <MapContainer center={center} zoom={9} scrollWheelZoom className="h-full w-full">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      <FitBounds points={points} />
       <ClickHandler onPick={onPick} />
       <Recenter position={position} />
+      {hospitals.map((hospital) => (
+        <Marker
+          key={`picker-h-${hospital.hospital_id}`}
+          position={[hospital.lat, hospital.lon]}
+          icon={makeIcon('#0e7490', 'H', true)}
+        >
+          <Popup>
+            <strong>{hospital.name}</strong>
+            <br />
+            {hospital.available_beds} / {hospital.total_beds} beds available
+          </Popup>
+        </Marker>
+      ))}
+      {ambulances.map((ambulance) => (
+        <Marker
+          key={`picker-a-${ambulance.ambulance_id}`}
+          position={[ambulance.lat, ambulance.lon]}
+          icon={makeIcon(ambulanceTypeColor(ambulance.ambulance_type), 'A')}
+        >
+          <Popup>
+            <strong>{ambulance.reg_no}</strong> · {ambulance.ambulance_type}
+            <br />
+            {statusMeta(ambulance.status, 'ambulance').label} · {ambulance.zone}
+            <br />
+            {ambulance.position_source === 'home_zone'
+              ? 'Approximate home-zone position'
+              : ambulance.position_source === 'stale'
+                ? `Last known GPS position · stale ${formatAge(ambulance.last_ping_at)}`
+                : `${ambulance.position_source === 'manual' ? 'Manual' : 'GPS'} position · ${formatAge(ambulance.last_ping_at)}`}
+          </Popup>
+        </Marker>
+      ))}
       {position && <Marker position={position} icon={makeIcon('#dc2626', '!')} />}
     </MapContainer>
   );

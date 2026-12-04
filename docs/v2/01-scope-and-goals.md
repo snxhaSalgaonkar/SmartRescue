@@ -35,7 +35,7 @@ V2 targets are proposals to validate during delivery; they are not measured yet.
 |---|---|---|
 | M-V2-1 | Routing query latency for a 10-candidate shortlist | p95 under an agreed budget (proposed ≤ 150 ms on the seeded area) |
 | M-V2-2 | Dispatch latency including routing | p95 under an agreed budget (proposed ≤ 300 ms) |
-| M-V2-3 | Fresh-position coverage | ≥ 95% of dispatchable ambulances have a ping within 60 s during a demo run |
+| M-V2-3 | Fresh-position coverage | ≥ 95% use GPS within 60 s; stale/missing positions remain dispatchable only as labelled home-zone estimates |
 | M-V2-4 | Shortlist recall | The road-time best ambulance is within the top-10 straight-line shortlist in ≥ 95% of test incidents |
 | M-V2-5 | ETA usefulness | Reporter ETA within an agreed tolerance on the seeded network (proposed ±5 min) |
 | M-V2-6 | Fallback correctness | With routing disabled, dispatch still succeeds using V1 ordering and is marked degraded |

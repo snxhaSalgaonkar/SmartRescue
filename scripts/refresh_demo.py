@@ -47,6 +47,7 @@ def main() -> int:
                        location_source = COALESCE(location_source, 'gps'),
                        location_accuracy_m = COALESCE(location_accuracy_m, 8.0)
                    WHERE status IN ('available','dispatched','on_scene','transporting')
+                     AND COALESCE(location_source, 'gps') = 'gps'
                    RETURNING ambulance_id"""
             )
             count = len(cur.fetchall())

@@ -2,7 +2,7 @@ import type { GeoJsonGeometry } from '@/types';
 
 export type LatLngTuple = [number, number];
 
-/** Default centre is Bengaluru; override with NEXT_PUBLIC_MAP_CENTER=lat,lon. */
+/** Default centre is Goa; override with NEXT_PUBLIC_MAP_CENTER=lat,lon. */
 export function getMapCenter(): LatLngTuple {
   const raw = process.env.NEXT_PUBLIC_MAP_CENTER;
   if (raw) {
@@ -11,7 +11,7 @@ export function getMapCenter(): LatLngTuple {
       return [parts[0], parts[1]];
     }
   }
-  return [12.9716, 77.5946];
+  return [15.4, 74.0];
 }
 
 /**

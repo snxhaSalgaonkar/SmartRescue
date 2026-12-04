@@ -129,18 +129,23 @@ CREATE FUNCTION find_ambulance_shortlist(
 )
 LANGUAGE sql STABLE AS $$
     SELECT a.ambulance_id, a.reg_no, t.name, a.home_zone_id,
-           ST_Distance(a.last_location, i.location) AS distance_m,
-           a.last_ping_at, a.location_accuracy_m, a.last_location
+           ST_Distance(CASE WHEN a.last_ping_at >= now() - make_interval(secs => p_fresh_seconds)
+                             THEN a.last_location
+                             ELSE ST_PointOnSurface(z.boundary::geometry)::geography END,
+                       i.location) AS distance_m,
+           a.last_ping_at, a.location_accuracy_m,
+           CASE WHEN a.last_ping_at >= now() - make_interval(secs => p_fresh_seconds)
+                THEN a.last_location
+                ELSE ST_PointOnSurface(z.boundary::geometry)::geography END AS last_location
     FROM incident i
     JOIN incident_type it   ON it.incident_type_id = i.incident_type_id
     JOIN ambulance_type amt ON amt.ambulance_type_id = it.min_ambulance_type_id
     JOIN ambulance a        ON a.status = 'available'
+    JOIN zone z             ON z.zone_id = a.home_zone_id
     JOIN ambulance_type t   ON t.ambulance_type_id = a.ambulance_type_id
                            AND t.level >= amt.level
     WHERE i.incident_id = p_incident_id
-      AND a.last_location IS NOT NULL
-      AND a.last_ping_at >= now() - make_interval(secs => p_fresh_seconds)
-    ORDER BY a.last_location <-> i.location      -- GiST KNN
+    ORDER BY 5                              -- effective GPS/home-zone distance
     LIMIT p_limit;
 $$;
 
@@ -298,7 +303,7 @@ The V2 seed must keep the demo dispatchable:
 | Tracking tokens | Generate a demo token for the seeded active incidents |
 | Readiness | Optionally pre-mark one incoming assignment as prepared |
 
-Without fresh `last_ping_at`, the 60 s rule would exclude every seeded available ambulance — this is a mandatory seed change, not an optional one.
+Fresh GPS is preferred. When `last_ping_at` is older than the configured window or missing, `find_ambulance_shortlist` uses `ST_PointOnSurface(zone.boundary)` as an approximate dispatch position; the API and map label this source as a home-zone fallback.
 
 ## 8. Data retention
 

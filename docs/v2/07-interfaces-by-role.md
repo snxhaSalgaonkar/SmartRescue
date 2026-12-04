@@ -23,7 +23,7 @@ The reporter has no login and no account. The token is the whole authorization.
 ### 2.1 Live map — `/dispatcher`
 
 - Incidents, ambulances, hospitals as in V1.
-- Ambulance markers show freshness: fresh (≤ 60 s), aging, stale (excluded from dispatch).
+- Ambulance markers show freshness: fresh GPS positions are used directly; stale or missing GPS uses a visibly labelled home-zone approximation.
 - Coverage note if routing is degraded.
 - Selecting an incident opens its detail.
 
@@ -42,7 +42,7 @@ The reporter has no login and no account. The token is the whole authorization.
 Design rules:
 
 - Always show whether ranking is **road** or **fallback**; never hide degraded mode.
-- Show freshness explicitly; a stale closest ambulance must not look dispatchable.
+- Show freshness and position source explicitly so a home-zone approximation is not mistaken for live GPS.
 - Keep one primary action (Dispatch).
 
 ---
@@ -153,7 +153,7 @@ Rules:
 | Rule | Requirement |
 |---|---|
 | Degraded mode | Visible badge on dispatcher, crew, hospital, reporter |
-| Freshness | Dispatcher sees position age; stale is clearly non-dispatchable |
+| Freshness | Dispatcher sees position age and whether a home-zone approximation is used |
 | Loading/empty/error | Every data view has all four states, as V1 design system |
 | Accessibility | Contrast and touch-target sizing for mobile crew |
 | Security | Never place the JWT in JavaScript; reporter page has no JWT |

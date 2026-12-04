@@ -45,7 +45,7 @@ Copy `.env.example` to `.env` as in V1, then add:
 6. Verify routing health
 ```
 
-Order matters: seed **before** import is fine, but dispatch will be degraded until the graph is loaded. Refresh `last_ping_at` after a long pause, because the 60 s rule makes old demo positions stale.
+Seed **before** import is fine. Dispatch uses fresh GPS when available and a labelled home-zone centre when the GPS timestamp is stale; routing remains approximate until a road graph is loaded.
 
 ## 4. OSM import
 
@@ -77,7 +77,7 @@ The extract must cover the seeded area (`77.38–77.78 E`, `12.80–13.12 N`) wi
 
 The V2 seeder must:
 
-- set `last_ping_at = now()` for available ambulances (otherwise 60 s freshness excludes all of them);
+- make sure every available ambulance has a valid home zone; stale or missing GPS then uses that zone's centre;
 - set `location_source` and `location_accuracy_m`;
 - generate tracking tokens for demo incidents;
 - optionally pre-mark one incoming assignment as prepared.
@@ -102,12 +102,12 @@ For geolocation in a real device test, serve the frontend over **HTTPS** (or use
 |---|---|
 | Migrations | `001`–`017` apply cleanly; ledger records each |
 | Graph | `ways`/`ways_vertices_pgr` populated; sample route returns |
-| Shortlist | Top-10 returned; stale ambulances excluded; type filter correct |
+| Shortlist | Top-10 returned; stale GPS falls back to home zone; type filter correct |
 | Road ranking | Order differs from straight-line on a crafted case; ETA plausible |
 | Hospital | Top-5 then road order; tie-break occupancy |
 | Dispatch | Road metrics persisted; locks still yield one winner |
 | Fallback | Disable routing → dispatch succeeds, `rank_source='fallback'` |
-| GPS | Fresh ping dispatchable; >60 s old excluded |
+| GPS | Fresh ping uses live point; >60 s old or missing uses labelled home-zone approximation |
 | Public | Valid token 200 minimal fields; invalid/expired 404; rate limit 429 |
 | Readiness | Idempotent; visible to crew/dispatcher; no status change |
 | V1 parity | All V1 SQL/pytest/frontend checks still pass |
@@ -158,7 +158,7 @@ This changes the V1 posture: HTTPS is no longer optional if crew GPS is used.
 
 | Symptom | Cause / fix |
 |---|---|
-| All ambulances look stale / none dispatchable | Seed `last_ping_at` is old; re-ping or reseed |
+| All ambulances look stale | Check home-zone assignments and confirm the API is using migration 018; fallback positions should still appear |
 | GPS prompt never appears | Not a secure context; use HTTPS or localhost |
 | `ROUTING_DISABLED` | Routing off and fallback disabled; enable one |
 | Every dispatch is degraded | Graph missing/not imported, or points outside coverage |

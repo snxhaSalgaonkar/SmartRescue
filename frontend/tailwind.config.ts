@@ -5,13 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: '#0f172a',
-        muted: '#64748b',
+        ink: '#18343b',
+        muted: '#71848a',
         surface: '#ffffff',
-        canvas: '#f1f5f9',
+        canvas: '#f3f7f7',
         brand: {
-          DEFAULT: '#0e7490',
-          dark: '#155e75',
+          DEFAULT: '#087e78',
+          dark: '#075e5a',
         },
         danger: '#dc2626',
         warning: '#d97706',
@@ -40,7 +40,7 @@ const config: Config = {
         ],
       },
       borderRadius: {
-        card: '16px',
+        card: '18px',
       },
       transitionDuration: {
         150: '150ms',

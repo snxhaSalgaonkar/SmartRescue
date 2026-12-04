@@ -212,7 +212,7 @@ DECLARE
     v_got  INTEGER;
 BEGIN
     SELECT z.zone_id, ST_PointOnSurface(z.boundary::geometry)::GEOGRAPHY
-      INTO v_zone, v_pt FROM zone z WHERE z.zone_id = 5;
+      INTO v_zone, v_pt FROM zone z ORDER BY z.zone_id LIMIT 1;
     SELECT it.incident_type_id INTO v_type
       FROM incident_type it ORDER BY it.incident_type_id LIMIT 1;
 

@@ -129,11 +129,12 @@ export default function HospitalPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-ink">Department beds</h2>
-          <p className="mt-1 text-sm text-muted">Keep bed counts current so dispatch can recommend your hospital.</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Hospital workspace</p>
+          <h2 className="text-2xl font-bold tracking-tight text-ink">Bed availability</h2>
+          <p className="mt-1 text-sm text-muted">Keep availability current for incoming patients.</p>
         </div>
         <Link href="/hospital/incoming" className="inline-flex min-h-[44px] items-center font-semibold text-brand hover:underline">
           Incoming ambulances →

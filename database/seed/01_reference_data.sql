@@ -7,7 +7,8 @@ INSERT INTO ambulance_type (name, level) VALUES
 INSERT INTO department (name) VALUES
     ('Trauma'), ('Cardiology'), ('ICU'), ('Neurology'),
     ('Orthopedics'), ('General Surgery'), ('Obstetrics'), ('Burns'),
-    ('Pediatrics'), ('Psychiatry');
+    ('Pediatrics'), ('Psychiatry'), ('Emergency Medicine'), ('Radiology'),
+    ('Dialysis'), ('Neonatal Care'), ('Oncology');
 
 INSERT INTO incident_type (name, required_dept_id, min_ambulance_type_id)
 SELECT 'Cardiac arrest', d.dept_id, (SELECT ambulance_type_id FROM ambulance_type WHERE name = 'ALS')

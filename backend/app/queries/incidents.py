@@ -68,13 +68,18 @@ def ambulance_candidates(incident_id: int) -> dict:
     """Two-stage ranked candidates plus the overall ranking mode."""
     rows = db.fetchall(
         """
-        SELECT ambulance_id, reg_no, type_name, home_zone_id,
-               distance_m, travel_time_s, road_distance_m,
-               last_ping_at, accuracy_m, zone_depth,
-               ST_AsGeoJSON(route_geom)::json AS route
-        FROM public.find_ambulances_ranked(%s, %s, %s)
+        SELECT r.ambulance_id, r.reg_no, r.type_name, r.home_zone_id,
+               r.distance_m, r.travel_time_s, r.road_distance_m,
+               r.last_ping_at, r.accuracy_m, r.zone_depth,
+               CASE WHEN a.last_location IS NOT NULL
+                          AND a.last_ping_at >= now() - make_interval(secs => %s)
+                    THEN COALESCE(a.location_source, 'gps') ELSE 'home_zone' END AS position_source,
+               ST_AsGeoJSON(r.route_geom)::json AS route
+        FROM public.find_ambulances_ranked(%s, %s, %s) r
+        JOIN ambulance a ON a.ambulance_id = r.ambulance_id
         """,
         (
+            current_app.config["GPS_FRESHNESS_SECONDS"],
             incident_id,
             current_app.config["AMBULANCE_SHORTLIST_SIZE"],
             current_app.config["GPS_FRESHNESS_SECONDS"],
@@ -161,14 +166,22 @@ def map_ambulances() -> list[dict]:
     return db.fetchall(
         """
         SELECT a.ambulance_id, a.reg_no, a.status, at.name AS ambulance_type,
-               ST_X(a.last_location::geometry) AS lon, ST_Y(a.last_location::geometry) AS lat,
-               z.name AS zone, a.last_ping_at
+               COALESCE(ST_X(a.last_location::geometry),
+                        ST_X(ST_PointOnSurface(z.boundary::geometry))) AS lon,
+               COALESCE(ST_Y(a.last_location::geometry),
+                        ST_Y(ST_PointOnSurface(z.boundary::geometry))) AS lat,
+               z.name AS zone, a.last_ping_at,
+               CASE WHEN a.last_location IS NULL THEN 'home_zone'
+                    WHEN a.last_ping_at IS NULL
+                      OR a.last_ping_at < now() - make_interval(secs => p.fresh_seconds) THEN 'stale'
+                    ELSE COALESCE(a.location_source, 'gps') END AS position_source
         FROM ambulance a
         JOIN ambulance_type at ON at.ambulance_type_id = a.ambulance_type_id
         JOIN zone z ON z.zone_id = a.home_zone_id
-        WHERE a.last_location IS NOT NULL
+        CROSS JOIN (SELECT GREATEST(%s, 0) AS fresh_seconds) p
         ORDER BY a.ambulance_id LIMIT 1000
-        """
+        """,
+        (current_app.config["GPS_FRESHNESS_SECONDS"],),
     )
 
 

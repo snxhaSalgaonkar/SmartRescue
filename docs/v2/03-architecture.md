@@ -70,7 +70,7 @@ Everything else (Next.js 15, React 19, Leaflet 1.9/react-leaflet 5, SWR, Flask 3
 
 ```mermaid
 flowchart TD
-    A["Incident location"] --> B["Filter available + type-suitable + ping ≤ 60 s"]
+    A["Incident location"] --> B["Filter available + type-suitable; use fresh GPS or home-zone fallback"]
     B --> C["GiST KNN straight-line, LIMIT 10"]
     C --> D["Snap each to road graph"]
     D --> E["pgRouting travel time ambulance → incident"]
@@ -120,7 +120,7 @@ No live traffic data is used. Costs are static per road class.
 | Freshness window | **60 seconds** (configurable) |
 | Stored | Latest `last_location`, accuracy, source, `last_ping_at` |
 | History | **None** (D-V2-06) |
-| Dispatchability | Fresh position required; stale ambulances excluded from the shortlist |
+| Dispatchability | Available, type-suitable vehicles are shortlisted from fresh GPS or an approximate home-zone centre when GPS is stale or missing |
 | GPS denied | Crew can still send manual position; source recorded as `manual` |
 
 ## 7. Routing fallback (degraded mode)

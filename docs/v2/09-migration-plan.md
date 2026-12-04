@@ -63,7 +63,7 @@
 |---|---|
 | Change IDs | V2-01, V2-02, V2-05, V2-25…V2-31, V2-60, V2-64 |
 | Work | Location metadata, extended location function, freshness enforcement, crew mobile UI, crew route endpoint |
-| Acceptance | Fresh ping dispatchable; stale excluded; GPS/manual fallback; route/ETA render on phone over HTTPS |
+| Acceptance | Fresh ping uses live position; stale/missing ping uses labelled home-zone fallback; route/ETA render on phone over HTTPS |
 | Rollback | Disable GPS UI; manual pings still work; freshness can be relaxed by config |
 
 ### Phase 6 — Hospital readiness
@@ -115,7 +115,7 @@ Phases 5–7 can overlap once Phase 4 is stable; Phase 8 closes the delivery.
 | A4 | Bed lifecycle unchanged (arrival keeps bed; cancellation returns it) |
 | A5 | Road ranking demonstrably differs from straight-line on a crafted case |
 | A6 | Fallback works with routing disabled and is visibly flagged |
-| A7 | Stale positions are excluded; fresh positions dispatch |
+| A7 | Fresh GPS and stale/missing home-zone fallback both dispatch for available type-suitable vehicles |
 | A8 | Public endpoint exposes no PII and rejects invalid/expired tokens |
 | A9 | Readiness has no status or bed side effects |
 | A10 | HTTPS is required for a real-device GPS test |
@@ -126,7 +126,7 @@ Phases 5–7 can overlap once Phase 4 is stable; Phase 8 closes the delivery.
 |---|---|---|
 | Routing cost higher than expected | Slow dispatch | Shortlist of 10; measure; tune graph/indexes; cache matrix where safe |
 | Poor OSM coverage | Wrong ETA / no route | Validate extract coverage; degraded fallback |
-| Stale demo positions | Nothing dispatchable | Seed/most-recent ping discipline; freshness configurable |
+| Stale demo positions | Position is approximate | Home-zone centre fallback is clearly labelled; retain fresh GPS where available |
 | Public token leakage | Privacy exposure | Minimal projection, expiry, rate limit, no token logging |
 | Geolocation permission friction | Crew GPS gaps | Manual fallback; clear UI prompts |
 | Schema churn breaks V1 | Regression | Additive nullable columns; V1 functions retained |

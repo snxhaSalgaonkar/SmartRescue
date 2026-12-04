@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar role={user.role} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar user={user} />
-          <main id="main-content" className="mx-auto w-full max-w-[1500px] flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
+          <main id="main-content" className="page-enter mx-auto w-full max-w-[1600px] flex-1 p-4 pb-24 sm:p-6 lg:px-8 lg:py-7 lg:pb-7">
             {children}
           </main>
         </div>

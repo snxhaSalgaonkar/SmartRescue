@@ -29,7 +29,7 @@
 | Routing scope | Only the imported OSM extract; points outside coverage fall back |
 | Position history | None; cannot replay or audit movement |
 | GPS accuracy | Phone accuracy varies; poor fixes are shown but not corrected |
-| Freshness | 60 s means a stationary phone with GPS off becomes non-dispatchable |
+| Freshness | 60 s selects live GPS versus an approximate home-zone centre; map and candidate list label the fallback |
 | Shortlist recall | A better route outside the top-10 straight-line set is missed |
 | Reporter detail | No map pin or precise location by design |
 | Notifications | Polling only; no push/SMS/telephony |

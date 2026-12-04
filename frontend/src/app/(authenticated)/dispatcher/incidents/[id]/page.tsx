@@ -43,6 +43,7 @@ const CANDIDATE_COLUMNS: Column<AmbulanceCandidate>[] = [
   { key: 'type', header: 'Type', render: (row) => row.type_name },
   { key: 'zone', header: 'Home zone depth', render: (row) => row.zone_depth === 0 ? 'Local' : `${row.zone_depth} hops` },
   { key: 'distance', header: 'Distance', render: (row) => formatDistance(row.distance_m) },
+  { key: 'position', header: 'Position', render: (row) => row.position_source === 'home_zone' ? 'Home zone (approx.)' : row.position_source === 'manual' ? 'Manual' : 'GPS' },
   { key: 'road', header: 'Road ETA', render: (row) => row.travel_time_s == null ? 'Fallback estimate' : `${Math.ceil(row.travel_time_s / 60)} min` },
   { key: 'freshness', header: 'GPS freshness', render: (row) => <span className={isPingFresh(row.last_ping_at) ? 'text-emerald-700' : 'text-amber-700'}>{formatAge(row.last_ping_at)}{row.accuracy_m == null ? '' : ` · ±${Math.round(row.accuracy_m)} m`}</span> },
 ];
@@ -270,14 +271,14 @@ export default function IncidentDetailPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card
           title="Ranked ambulance candidates"
-          description={`Ranked by ${candidatesQuery.data?.rank_source ?? 'road'} travel time. Stale GPS positions are excluded.`}
+          description={`Ranked by ${candidatesQuery.data?.rank_source ?? 'road'} travel time. Stale or missing GPS uses the ambulance home-zone centre as an approximate position.`}
         >
           <DataBoundary
             isLoading={candidatesQuery.isLoading}
             error={candidatesQuery.error}
             empty={candidatesQuery.data?.candidates.length === 0}
             emptyTitle="No suitable ambulance"
-            emptyDescription="No ambulance is free right now. Try again or widen the search."
+            emptyDescription="No available ambulance meets this incident's minimum vehicle type, including home-zone fallback locations."
             onRetry={() => void candidatesQuery.mutate()}
           >
             <Table rows={candidatesQuery.data?.candidates ?? []} columns={CANDIDATE_COLUMNS} rowKey={(row) => row.ambulance_id} compact />

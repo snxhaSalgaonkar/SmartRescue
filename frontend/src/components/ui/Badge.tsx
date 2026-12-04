@@ -5,7 +5,7 @@ type BadgeVariant = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'in
 
 const VARIANTS: Record<BadgeVariant, string> = {
   neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-  brand: 'bg-cyan-50 text-brand ring-cyan-200',
+  brand: 'bg-emerald-50 text-brand ring-emerald-200',
   success: 'bg-emerald-50 text-success ring-emerald-200',
   warning: 'bg-amber-50 text-warning ring-amber-200',
   danger: 'bg-red-50 text-danger ring-red-200',

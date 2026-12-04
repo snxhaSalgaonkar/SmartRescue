@@ -13,7 +13,7 @@ npm run dev
 The browser calls same-origin `/api/*`; Next.js rewrites those requests to `BACKEND_URL` (default `http://localhost:5000`). Copy the root `.env.example` values into the environment as needed:
 
 - `BACKEND_URL=http://localhost:5000`
-- `NEXT_PUBLIC_MAP_CENTER=12.9716,77.5946` (optional; defaults to Bengaluru)
+- `NEXT_PUBLIC_MAP_CENTER=15.4,74.0` (optional; defaults to Goa)
 
 Scripts:
 

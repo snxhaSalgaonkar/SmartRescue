@@ -20,7 +20,7 @@
 
 ```text
 IF routing available:
-    shortlist = top 10 available, type-suitable, last_ping_at >= now()-60s, by GiST KNN
+    shortlist = top 10 available and type-suitable, ordered by fresh GPS or home-zone fallback distance
     ranked    = shortlist ordered by pgRouting travel_time_s
     source    = 'road'
 ELSE:
@@ -79,7 +79,7 @@ stateDiagram-v2
 | Ping | Send lat/lon/accuracy/source; server writes latest position + `last_ping_at` |
 | Permission denied | Fall back to manual entry; `source='manual'` |
 | Out of service / logout | Stop broadcasting |
-| Stale (> 60 s) | Ambulance excluded from dispatch until a fresh ping arrives |
+| Stale (> 60 s) | Use the home-zone centre as an approximate dispatch position and label the fallback |
 | History | Never stored |
 
 The crew map target is the scene until `on_scene`, then the hospital from `transporting`.

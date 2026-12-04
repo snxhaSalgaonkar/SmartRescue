@@ -69,10 +69,9 @@ export default function NewIncidentPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h2 className="text-xl font-semibold text-ink">Register an incident</h2>
-        <p className="mt-1 text-sm text-muted">
-          Place the location, choose the type and severity, then send it to the dispatch queue.
-        </p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Dispatch center</p>
+          <h2 className="text-2xl font-bold tracking-tight text-ink">New incident</h2>
+          <p className="mt-1 text-sm text-muted">Add a location and essential details to begin dispatch.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">

@@ -27,7 +27,7 @@ Status: **V2 implementation in progress**. IDs are stable for review and traceab
 | ID | Change | V1 | V2 |
 |---|---|---|---|
 | V2-01 | Position source | Crew types lat/lon; seed picks a point | Browser Geolocation API `watchPosition`; manual fallback |
-| V2-02 | Freshness | Any `last_location` usable | Only pings within **60 s** are dispatchable; stale excluded |
+| V2-02 | Freshness | Any `last_location` usable | Fresh GPS is preferred; stale or missing GPS falls back to the ambulance's home-zone centre, labelled approximate |
 | V2-03 | Pre-filter | Zone-depth CTE + distance | PostGIS GiST KNN straight-line → **top 10** |
 | V2-04 | Final ranking | `ORDER BY zone_depth, straight-line distance` | pgRouting **road travel time** over the shortlist |
 | V2-05 | Zone role | Primary sort key | Policy/fallback and mutual-aid boundary only |
@@ -38,7 +38,7 @@ Status: **V2 implementation in progress**. IDs are stable for review and traceab
 **Pipeline (authoritative):**
 
 ```text
-filter: status='available' AND type level >= minimum AND last_ping_at >= now()-60s AND last_location IS NOT NULL
+filter: status='available' AND type level >= minimum; use last_location only for a fresh ping, otherwise use ST_PointOnSurface(home_zone.boundary)
   → GiST KNN `last_location <-> incident.location` LIMIT 10
   → pgRouting travel time for each of the 10
   → ORDER BY travel_time_s

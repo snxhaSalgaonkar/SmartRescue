@@ -6,6 +6,8 @@
 
 ## Present in the working tree
 
+- Migration `018` adds home-zone fallback for stale or missing ambulance GPS positions. Demo data now covers every incident-required department and assigns a crew to every ambulance.
+
 - Migrations `011`–`017` add pgRouting graph objects, GPS metadata, assignment readiness and ETA fields, tracking tokens, ranking functions, dispatch updates, indexes, and grants.
 - Synthetic road graph generation and routing query helpers support local demos without an OSM extract.
 - Backend routes cover live crew locations, route lookup, ranked candidates and hospitals, tracking links/public tracking, routing health, and hospital readiness.
@@ -33,3 +35,4 @@
 - Added incoming hospital ETA/readiness and admin routing health views.
 - Made database routing flags and configured V2 limits available to SQL functions within the current transaction.
 - Updated the specification index to distinguish delivered code from remaining setup and acceptance work.
+- Added home-zone fallback positions for dispatch and map display when GPS is stale or missing; expanded demo capacity so every incident-required department has beds and every ambulance has a crew.

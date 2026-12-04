@@ -343,8 +343,9 @@ export default function CrewPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold text-ink">Current assignment</h2>
-          <p className="mt-1 text-sm text-muted">Update your status and position as the response progresses.</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Crew workspace</p>
+          <h2 className="text-2xl font-bold tracking-tight text-ink">Your assignment</h2>
+          <p className="mt-1 text-sm text-muted">Status, route, and live location.</p>
         </div>
         <Link
           href="/crew/history"

@@ -13,9 +13,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-dark shadow-sm',
-  secondary: 'bg-surface text-ink ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
-  ghost: 'bg-transparent text-brand hover:bg-cyan-50',
+  primary: 'bg-brand text-white hover:bg-brand-dark shadow-[0_5px_14px_-7px_rgba(8,126,120,.7)]',
+  secondary: 'bg-surface text-ink ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:ring-slate-300',
+  ghost: 'bg-transparent text-brand hover:bg-emerald-50',
   danger: 'bg-danger text-white hover:bg-red-700 shadow-sm',
 };
 
@@ -35,7 +35,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex min-w-[44px] items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-150',
+        'inline-flex min-w-[44px] items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
         'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],

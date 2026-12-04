@@ -40,7 +40,7 @@ The working tree contains V2 migrations `011`–`017`, pgRouting graph tooling, 
 | D-V2-01 | Ambulance ranking is **two-stage**: PostGIS GiST straight-line pre-filter → **top 10** shortlist → pgRouting **road travel time** → best |
 | D-V2-02 | Hospital ranking is **two-stage**: straight-line distance → **top 5** → pgRouting road travel time → optimal |
 | D-V2-03 | Hospital road-time is measured **from the incident scene to the hospital** |
-| D-V2-04 | GPS freshness window is **60 seconds**; stale ambulances are excluded |
+| D-V2-04 | GPS freshness window is **60 seconds**; older or missing GPS falls back to a labelled home-zone centre |
 | D-V2-05 | Shortlist size is **10** ambulances |
 | D-V2-06 | Keep **latest position only** — no GPS ping history |
 | D-V2-07 | Crew get a **mobile-first browser app** on their phones |

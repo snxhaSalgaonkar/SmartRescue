@@ -91,8 +91,9 @@ export default function HospitalIncomingPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-semibold text-ink">Incoming ambulances</h2>
-        <p className="mt-1 text-sm text-muted">Confirm arrival only after the patient has reached your hospital.</p>
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Hospital workspace</p>
+        <h2 className="text-2xl font-bold tracking-tight text-ink">Incoming patients</h2>
+        <p className="mt-1 text-sm text-muted">Prepare to receive and confirm arrival.</p>
       </div>
 
       {actionError !== null && (

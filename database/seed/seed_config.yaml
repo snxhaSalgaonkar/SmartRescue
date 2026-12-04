@@ -16,19 +16,26 @@ area:
     - [74.0124, 15.3991]             # Ponda
     - [73.8440, 15.3860]             # Vasco da Gama
     - [73.9862, 15.2832]             # Margao
+    - [73.9533, 15.3617]             # Verna (approximate; near Verna Industrial Estate)
+    - [73.9869, 15.3376]             # Loutolim
+    - [73.9446, 15.3125]             # Nuvem
+    - [73.9500, 15.4330]             # Mardol
+    - [73.9511, 15.4230]             # Madkai
+    - [74.0450, 15.4020]             # Ponda East (synthetic demo facility)
 
 grid:
   rows: 2
   cols: 2                            # 4 zones; reciprocal neighbor rows stay <= 10
 
 counts:
-  hospitals: 5
-  ambulances: 12
+  hospitals: 11
+  ambulances: 54
+  ponda_ambulances: 20             # final 20 units are based within 20 km of Ponda
   historical_incidents: 0
   reported_incidents: 4             # ready for the dispatcher to act on
   active_incidents: 1               # one live dispatch to keep audit rows bounded
   dispatched_fraction: 0.90
-  crew_ambulances: 3                # three crew accounts; total users stays at 10
+  crew_ambulances: 54               # every ambulance has an assigned crew account
   available_fraction: 0.75
 
 credentials:
